@@ -1,4 +1,6 @@
 # ml_backend/tests/unit/test_run_predict.py
+from dataclasses import replace
+
 import pytest
 from api.contracts.predict import PredictResponse
 from domain.errors import ExternalServiceError
@@ -46,6 +48,26 @@ def test_happy_path_returns_response_that_matches_the_contract(cmd, saved, monke
     assert ml_response.dom_match_by_label == {"L1": True, "L2": True}
     assert ml_response.raw_llm_answers["L1"]["answer"] == "answer"
     assert len(saved) == 1
+
+
+def test_prompt_has_the_text_but_not_the_title_with_the_file_name(cmd, saved, monkeypatch):
+    # Docling writes the PDF's file name into <title>. A name like "positivecase" must not
+    # reach the LLM, it could hint at the expected answer.
+    prompts = []
+
+    def capture(prompt, model_name):
+        prompts.append(prompt)
+        return "answer"
+
+    monkeypatch.setattr("domain.predict.ask_llm_with_timeout", capture)
+    html = "<html><head><title>positivecase</title></head><body><p>Some content</p></body></html>"
+
+    run_predict(replace(cmd, html=html))
+
+    assert len(prompts) == 2
+    for prompt in prompts:
+        assert "positivecase" not in prompt
+        assert "Text: Some content" in prompt
 
 
 def test_empty_answer_has_no_dom_match(cmd, saved, monkeypatch):

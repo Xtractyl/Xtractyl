@@ -1,5 +1,6 @@
 // src/components/EvaluateAIPage/EvaluationResults.jsx
 import React from "react";
+import { METRICS, formatCi, formatValue } from "../../utils/formatMetric.js";
 
 export default function EvaluationResults({ loading, errorMsg, result }) {
   if (loading) return <div className="mt-6">Running evaluation…</div>;
@@ -19,6 +20,18 @@ export default function EvaluationResults({ loading, errorMsg, result }) {
         <div className="text-lg font-semibold text-xtractyl-darktext">
           {typeof value === "number" ? value.toFixed(3) : "—"}
         </div>
+      </div>
+    );
+  }
+
+  function RateMetric({ label, m, metricKey }) {
+    return (
+      <div className="p-3 bg-xtractyl-white rounded border border-xtractyl-outline/20">
+        <div className="text-xs text-xtractyl-outline/80">{label}</div>
+        <div className="text-lg font-semibold text-xtractyl-darktext">
+          {formatValue(m, metricKey)}
+        </div>
+        <div className="text-xs text-xtractyl-outline/80">95% CI {formatCi(m, metricKey)}</div>
       </div>
     );
   }
@@ -59,10 +72,10 @@ export default function EvaluationResults({ loading, errorMsg, result }) {
         <h2 className="text-xl font-semibold border-b pb-1">Overall Metrics (Micro)</h2>
 
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-          <Metric label="Precision" value={micro.precision} />
-          <Metric label="Recall" value={micro.recall} />
-          <Metric label="F1" value={micro.f1} />
-          <Metric label="Accuracy" value={micro.accuracy} />
+          {metrics.micro &&
+            METRICS.map(({ key, label }) => (
+              <RateMetric key={key} label={label} m={micro} metricKey={key} />
+            ))}
         </div>
 
         <div className="mt-2 text-xs">
@@ -79,9 +92,9 @@ export default function EvaluationResults({ loading, errorMsg, result }) {
             <div key={label} className="p-3 bg-xtractyl-white rounded border">
               <div className="font-semibold text-sm mb-2">{label}</div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
-                <Metric label="Precision" value={m.precision} />
-                <Metric label="Recall" value={m.recall} />
-                <Metric label="F1" value={m.f1} />
+                {METRICS.map(({ key, label: metricLabel }) => (
+                  <RateMetric key={key} label={metricLabel} m={m} metricKey={key} />
+                ))}
               </div>
             </div>
           ))}

@@ -1,7 +1,7 @@
 // frontend/src/components/EvaluateAIPage/EvaluateAICard.test.jsx
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { AppProvider } from "../../context/AppContext";
+import { AppProvider } from "../../context/AppContext.jsx";
 import EvaluateAICard from "./EvaluateAICard.jsx";
 import {
   getProjectsReadyForGroundtruth,
@@ -18,7 +18,24 @@ const evaluation = {
   groundtruth_project_id: 1,
   comparison_project: "cmp1",
   comparison_project_id: 2,
-  metrics: { micro: {}, per_label: {}, task_metrics: [] },
+  metrics: {
+    micro: {
+      tp: 0,
+      fp: 0,
+      fn: 0,
+      tn: 0,
+      precision: null,
+      precision_ci: null,
+      recall: null,
+      recall_ci: null,
+      specificity: null,
+      specificity_ci: null,
+      npv: null,
+      npv_ci: null,
+    },
+    per_label: {},
+    task_metrics: [],
+  },
 };
 
 function renderCard() {

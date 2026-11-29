@@ -1,7 +1,48 @@
 # orchestrator/routes/utils/calculate_metrics.py
 from __future__ import annotations
 
-from typing import Dict, List
+from math import sqrt
+from typing import Dict, List, Optional, Tuple
+
+_Z_95 = 1.96
+
+
+def _proportion(k: int, n: int) -> Tuple[Optional[float], Optional[List[float]]]:
+    """k out of n as (value, [low, high]) with a 95% Wilson score interval.
+
+    n == 0 means the metric is undefined (no cases it could be computed on):
+    returns (None, None) instead of 0.0, since 0.0 would read as "bad".
+    """
+    if n == 0:
+        return None, None
+    p = k / n
+    z2 = _Z_95**2
+    denom = 1 + z2 / n
+    center = (p + z2 / (2 * n)) / denom
+    half = _Z_95 * sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / denom
+    return p, [max(0.0, center - half), min(1.0, center + half)]
+
+
+def metrics_from_counts(tp: int, fp: int, fn: int, tn: int) -> dict:
+    """The four counts plus every metric derived from them, each metric with
+    its 95% Wilson interval as `<metric>_ci`. A metric whose denominator is 0
+    is None, and so is its interval.
+
+    Counting is on answer level (see compute_metrics_from_rows): a wrong value
+    is one FP and one FN, so the four counts are not a partition of the
+    (document, label) pairs.
+    """
+    out = {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
+    for name, k, n in (
+        ("precision", tp, tp + fp),
+        ("recall", tp, tp + fn),
+        ("specificity", tn, tn + fp),
+        ("npv", tn, tn + fn),
+    ):
+        value, ci = _proportion(k, n)
+        out[name] = value
+        out[f"{name}_ci"] = ci
+    return out
 
 
 def _avg(xs: List[float]) -> float:
@@ -56,10 +97,17 @@ def compute_metrics_from_rows(
          via the required sentinel convention, which is itself a real,
          countable error
 
+    The counts are on answer level: a wrong value is both a wrong answer (FP) and
+    a missed correct value (FN). The metrics are computed from the counts in
+    metrics_from_counts (precision, recall, specificity, NPV, each with a 95%
+    Wilson interval). The intervals assume independent (document, label) pairs,
+    which does not hold perfectly for micro (labels of one document can be
+    correlated); this is tolerated.
+
      Returns:
        {
-         "micro": {...},
-         "per_label": {label: {tp,fp,fn,tn}}
+         "micro": metrics_from_counts(...)   # counts + metrics + <metric>_ci
+         "per_label": {label: metrics_from_counts(...)}
          "filenames_count": len(all_hashes),
          "task_metrics": [task_metrics_by_hash[h] for h in all_hashes],
        }
@@ -171,24 +219,7 @@ def compute_metrics_from_rows(
         FN += fn
         TN += tn
 
-        precision = tp / (tp + fp) if (tp + fp) else 0.0
-        recall = tp / (tp + fn) if (tp + fn) else 0.0
-        f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
-
-        per_label[lab] = {
-            "tp": tp,
-            "fp": fp,
-            "fn": fn,
-            "tn": tn,
-            "precision": precision,
-            "recall": recall,
-            "f1": f1,
-        }
-
-    precision = TP / (TP + FP) if (TP + FP) else 0.0
-    recall = TP / (TP + FN) if (TP + FN) else 0.0
-    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
-    accuracy = (TP + TN) / (TP + FP + FN + TN) if (TP + FP + FN + TN) else 0.0
+        per_label[lab] = metrics_from_counts(tp, fp, fn, tn)
 
     performance = {
         "n_tasks_with_perf": n_tasks_with_perf,
@@ -209,16 +240,7 @@ def compute_metrics_from_rows(
         t.pop("_perf_collected", None)
 
     return {
-        "micro": {
-            "tp": TP,
-            "fp": FP,
-            "fn": FN,
-            "tn": TN,
-            "precision": precision,
-            "recall": recall,
-            "f1": f1,
-            "accuracy": accuracy,
-        },
+        "micro": metrics_from_counts(TP, FP, FN, TN),
         "per_label": per_label,
         "labels": all_labels,
         "filenames_count": len(all_hashes),

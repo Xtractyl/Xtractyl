@@ -11,16 +11,31 @@ const result = {
   run_at_raw: "2026-01-02T03:04:05Z",
   metrics: {
     micro: {
-      precision: 0.5,
-      recall: 0.25,
-      f1: 0.333333,
-      accuracy: 0.75,
       tp: 1,
       fp: 2,
       fn: 3,
       tn: 4,
+      precision: 0.5,
+      precision_ci: [0.1, 0.9],
+      recall: 0.25,
+      recall_ci: [0.05, 0.7],
+      specificity: 0.6,
+      specificity_ci: [0.3, 0.85],
+      npv: null,
+      npv_ci: null,
     },
-    per_label: { name: { precision: 0.9, recall: 0.8, f1: 0.7 } },
+    per_label: {
+      name: {
+        precision: 0.9,
+        precision_ci: [0.8, 0.95],
+        recall: 0.8,
+        recall_ci: [0.6, 0.9],
+        specificity: 0.7,
+        specificity_ci: [0.5, 0.8],
+        npv: 0.4,
+        npv_ci: [0.2, 0.6],
+      },
+    },
     task_metrics: [
       {
         filename: "a.html",
@@ -69,22 +84,43 @@ describe("EvaluationResults", () => {
     expect(screen.getByText(/ID: 22/)).toBeInTheDocument();
   });
 
-  it("shows the micro metrics with three decimals and the counts", () => {
+  it("shows the micro metrics with three decimals, their intervals and the counts", () => {
     render(<EvaluationResults loading={false} errorMsg="" result={result} />);
 
     expect(screen.getByText("0.500")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.100, 0.900]")).toBeInTheDocument();
     expect(screen.getByText("0.250")).toBeInTheDocument();
-    expect(screen.getByText("0.333")).toBeInTheDocument();
-    expect(screen.getByText("0.750")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.050, 0.700]")).toBeInTheDocument();
+    expect(screen.getByText("0.600")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.300, 0.850]")).toBeInTheDocument();
     expect(screen.getByText(/TP 1 · FP 2 · FN 3 · TN 4/)).toBeInTheDocument();
   });
 
-  it("shows the per-label metrics", () => {
+  it("shows an undefined metric (null) as a dash, also for its interval", () => {
+    render(<EvaluationResults loading={false} errorMsg="" result={result} />);
+
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("95% CI —")).toBeInTheDocument();
+  });
+
+  it("shows the per-label metrics with their intervals", () => {
     render(<EvaluationResults loading={false} errorMsg="" result={result} />);
 
     expect(screen.getByText("0.900")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.800, 0.950]")).toBeInTheDocument();
     expect(screen.getByText("0.800")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.600, 0.900]")).toBeInTheDocument();
     expect(screen.getByText("0.700")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.500, 0.800]")).toBeInTheDocument();
+    expect(screen.getByText("0.400")).toBeInTheDocument();
+    expect(screen.getByText("95% CI [0.200, 0.600]")).toBeInTheDocument();
+  });
+
+  it("does not show F1 or Accuracy any more", () => {
+    render(<EvaluationResults loading={false} errorMsg="" result={result} />);
+
+    expect(screen.queryByText("F1")).not.toBeInTheDocument();
+    expect(screen.queryByText("Accuracy")).not.toBeInTheDocument();
   });
 
   it("shows the per-task details with GT, prediction, DOM match and status", () => {

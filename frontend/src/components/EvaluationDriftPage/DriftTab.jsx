@@ -1,6 +1,7 @@
 // frontend/src/components/EvaluationDriftPage/DriftTab.jsx
 import { useEffect, useState } from "react";
 import { fetchDriftView } from "../../api/EvaluationDriftPage/api.js";
+import { METRICS, formatMetric } from "../../utils/formatMetric.js";
 
 export default function DriftTab({ projectName, scope }) {
   const [entries, setEntries] = useState([]);
@@ -32,14 +33,16 @@ export default function DriftTab({ projectName, scope }) {
           <th className="pr-4">Ground Truth Set</th>
           <th className="pr-4">Comparison Project</th>
           <th className="pr-4">Model</th>
-          <th className="pr-4">Precision</th>
-          <th className="pr-4">Recall</th>
-          <th>F1</th>
+          {METRICS.map(({ key, label }) => (
+            <th key={key} className="pr-4">
+              {label}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>
         {entries.map((e, i) => {
-          const perLabel = e.metrics?.per_label || {};
+          const { micro, per_label: perLabel } = e.metrics;
           const labelNames = Object.keys(perLabel);
           const isExpanded = expanded === i;
           return (
@@ -52,29 +55,35 @@ export default function DriftTab({ projectName, scope }) {
                 <td className="pr-4">{e.groundtruth_project}</td>
                 <td className="pr-4">{e.comparison_project || "—"}</td>
                 <td className="pr-4">{e.model || "—"}</td>
-                <td className="pr-4">{e.metrics?.micro?.precision?.toFixed(3) ?? "—"}</td>
-                <td className="pr-4">{e.metrics?.micro?.recall?.toFixed(3) ?? "—"}</td>
-                <td>{e.metrics?.micro?.f1?.toFixed(3) ?? "—"}</td>
+                {METRICS.map(({ key }) => (
+                  <td key={key} className="pr-4">
+                    {formatMetric(micro, key)}
+                  </td>
+                ))}
               </tr>
               {isExpanded && labelNames.length > 0 && (
                 <tr key={`${i}-detail`}>
-                  <td colSpan={6} className="bg-xtractyl-offwhite/50 px-4 py-2">
+                  <td colSpan={7} className="bg-xtractyl-offwhite/50 px-4 py-2">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="text-left text-xtractyl-outline/70">
                           <th className="pr-4">Label</th>
-                          <th className="pr-4">Precision</th>
-                          <th className="pr-4">Recall</th>
-                          <th>F1</th>
+                          {METRICS.map(({ key, label }) => (
+                            <th key={key} className="pr-4">
+                              {label}
+                            </th>
+                          ))}
                         </tr>
                       </thead>
                       <tbody>
                         {labelNames.map((label) => (
                           <tr key={label}>
                             <td className="pr-4">{label}</td>
-                            <td className="pr-4">{perLabel[label].precision?.toFixed(3) ?? "—"}</td>
-                            <td className="pr-4">{perLabel[label].recall?.toFixed(3) ?? "—"}</td>
-                            <td>{perLabel[label].f1?.toFixed(3) ?? "—"}</td>
+                            {METRICS.map(({ key }) => (
+                              <td key={key} className="pr-4">
+                                {formatMetric(perLabel[label], key)}
+                              </td>
+                            ))}
                           </tr>
                         ))}
                       </tbody>

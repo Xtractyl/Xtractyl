@@ -28,7 +28,12 @@ def run_predict(cmd: PredictCommand) -> dict:
                 meta={"error": str(e)},
             )
 
-    puretext = BeautifulSoup(cmd.html, "html.parser").get_text("\n", strip=True)
+    soup = BeautifulSoup(cmd.html, "html.parser")
+    # Docling writes the PDF's file name into <title>. The LLM must not see it: a name like
+    # "positivecase" could hint at the expected answer.
+    if soup.title:
+        soup.title.decompose()
+    puretext = soup.get_text("\n", strip=True)
 
     answers_by_label: dict = {}
 
