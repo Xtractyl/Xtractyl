@@ -80,7 +80,7 @@ Any model can produce outputs. The hard part is knowing whether those outputs ar
 Xtractyl is built around this insight. The pipeline follows a deliberate cycle:
 
 1. **Build a ground truth** — human-validated annotations on a representative subset define what correct extraction looks like. In cases with a unique correct answer this ground truth set can be reused. For cases with no unique correct answer within the input document: review and correct a specific run's own raw LLM predictions within Label Studio (accept correct extractions when they answer the question to a sufficient degree, fix only the incorrect ones). This ground truth is anchored to that run's predictions and therefore slightly skewed; it cannot be reused to evaluate other runs, since there is no single correct answer and reruns don't need to be worded identically to be correct. But it allows for evaluating model for tasks that can be answered correctly using different passages.
-2. **Optimize systematically** — system prompt, question formulation, and model selection are evaluated against the ground truth using precision, recall, F1, and latency metrics
+2. **Optimize systematically** — system prompt, question formulation, and model selection are evaluated against the ground truth using precision, recall, specificity, NPV (each with a confidence interval), and latency metrics
 3. **Scale to the full dataset** — the optimized configuration runs on the complete document collection with human-in-the-loop review to evaluate performance on a broader data set
 4. **Host and monitor [not added yet]** — a validated configuration (model, system prompt, questions/labels, exact model hash) is promoted to a locked, versioned extraction endpoint with its validation results attached for provenance; automated reruns track drift over time and can withdraw a version if metrics fall below the established baseline
 5. **Evaluate and iterate** — metrics and drift monitoring ensure that performance is maintained over time and across document types (can currently be done manually but will be automated in future)
@@ -211,7 +211,7 @@ style ZA8 fill:#A7F3D0,stroke:#88a,stroke-width:1px;
 - DOM-based XPath mapping and label matching
 - Human validation with Label Studio
 - Extract structured databases from previously unstructured data
-- Built-in evaluation of AI predictions (precision, recall, F1, accuracy [confidence intervals will soon be added])
+- Built-in evaluation of AI predictions (precision, recall, specificity, NPV, each with a 95% Wilson confidence interval)
 - Performance metrics (end-to-end runtime, per-document and per-question latency)
 - Speed–accuracy comparison across models, prompts, and question formulations
 - Modular, containerized Docker architecture
@@ -367,7 +367,7 @@ make unit-worker_prelabel
 make unit-ml_backend
 ```
 
-Note: Unit tests for evaluation metrics (precision, recall, F1, confusion matrix calculations) are planned but not yet implemented. Current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
+Note: Unit tests for evaluation metrics (precision, recall, specificity, NPV, confidence intervals, confusion matrix calculations) are planned but not yet implemented. Current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
 
 #### Managing Python dependencies (lock files)
 
@@ -650,7 +650,7 @@ If you did not add any changes to the code, you can go back to the normal setup 
    - Select a project with your ground truth information
    - Select a project to compare against the ground truth 
    - Click "Run Evaluation"
-   - Get metrics (Precision, Recall, F1, Accuracy [confidence intervals will soon be added]) on an overall basis and per question/label
+   - Get metrics (Precision, Recall, Specificity, NPV, each with a 95% confidence interval) on an overall basis and per question/label
    - Get a per task (per PDF document) overview with ground truth answer, predicted answer and raw LLM answer
    - Get performance metrics (time per task [per PDF document], LLM time per tasks, time per question, LLM time per question etc.)
 
