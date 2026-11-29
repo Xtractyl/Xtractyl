@@ -60,6 +60,41 @@ def test_convert_file_raises_storage_error_when_html_write_fails():
         convert_file(1, "proj/pdfs/a.pdf", storage, docling)
 
 
+def _html(title, body="<p>same body</p>"):
+    return f"<html><head><title>{title}</title></head><body>{body}</body></html>"
+
+
+def test_convert_file_html_hash_changes_with_the_body():
+    storage = FakeConversionStorage(objects={"proj/pdfs/a.pdf": b"pdf bytes"})
+
+    _, _, hash_x = convert_file(
+        1, "proj/pdfs/a.pdf", storage, FakeDoclingClient(html_content=_html("a", "<p>x</p>"))
+    )
+    _, _, hash_y = convert_file(
+        1, "proj/pdfs/a.pdf", storage, FakeDoclingClient(html_content=_html("a", "<p>y</p>"))
+    )
+
+    assert hash_x != hash_y
+
+
+def test_convert_file_renamed_pdf_keeps_html_hash_and_stores_the_html_unchanged():
+    pdf_bytes = b"same pdf bytes"
+    old_html, new_html = _html("letter-001"), _html("renamed")
+    old_storage = FakeConversionStorage(objects={"proj/pdfs/letter-001.pdf": pdf_bytes})
+    new_storage = FakeConversionStorage(objects={"proj/pdfs/renamed.pdf": pdf_bytes})
+
+    _, _, old_hash = convert_file(
+        1, "proj/pdfs/letter-001.pdf", old_storage, FakeDoclingClient(html_content=old_html)
+    )
+    _, _, new_hash = convert_file(
+        2, "proj/pdfs/renamed.pdf", new_storage, FakeDoclingClient(html_content=new_html)
+    )
+
+    assert old_hash == new_hash
+    assert old_storage.objects["proj/htmls/letter-001.html"] == old_html.encode("utf-8")
+    assert new_storage.objects["proj/htmls/renamed.html"] == new_html.encode("utf-8")
+
+
 # --- handle_job ---
 
 
