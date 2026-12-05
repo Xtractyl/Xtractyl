@@ -36,6 +36,7 @@ const result = {
         npv_ci: [0.2, 0.6],
       },
     },
+    filenames_count: 1,
     task_metrics: [
       {
         filename: "a.html",
@@ -49,7 +50,6 @@ const result = {
       task_ms_dom_extract_avg: 102,
       task_ms_dom_match_avg: 103,
       task_ms_llm_total_avg: 104,
-      n_tasks_with_perf: 5,
       task_ms_total_p95: 200.55,
       task_ms_llm_total_p95: 150.25,
     },
@@ -137,9 +137,33 @@ describe("EvaluationResults", () => {
 
     expect(screen.getByText("Performance (Backend)")).toBeInTheDocument();
     expect(screen.getByText("101.000")).toBeInTheDocument();
-    expect(screen.getByText(/Number of Tasks: 5/)).toBeInTheDocument();
+    expect(screen.getByText(/Number of Tasks: 1/)).toBeInTheDocument();
     expect(screen.getByText(/200\.6 ms/)).toBeInTheDocument();
     expect(screen.getByText(/150\.3 ms/)).toBeInTheDocument();
+  });
+
+  it("shows averages and p95 as dashes when no task has performance data", () => {
+    const noTasks = {
+      ...result,
+      metrics: {
+        ...result.metrics,
+        filenames_count: 0,
+        task_metrics: [],
+        performance: {
+          task_ms_total_avg: null,
+          task_ms_dom_extract_avg: null,
+          task_ms_dom_match_avg: null,
+          task_ms_llm_total_avg: null,
+          task_ms_total_p95: null,
+          task_ms_llm_total_p95: null,
+        },
+      },
+    };
+
+    render(<EvaluationResults loading={false} errorMsg="" result={noTasks} />);
+
+    expect(screen.getByText(/Number of Tasks: 0/)).toBeInTheDocument();
+    expect(screen.getByText(/: — ms · p95 for LLM Time Per Task: — ms/)).toBeInTheDocument();
   });
 
   it("hides the backend performance section when there is none", () => {
