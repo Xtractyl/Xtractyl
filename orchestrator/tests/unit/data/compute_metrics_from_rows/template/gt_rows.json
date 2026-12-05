@@ -1,0 +1,46 @@
+[
+  {
+    "filename": "letter-006.html",
+    "labels": {
+      "Patient": "Heinrich Vogel"
+    },
+    "html_hash": "3ae9391dbe0f1b40cf228e189dc1d8b84bfbdfe4c0dd3e627690a45e3fb4cce4"
+  },
+  {
+    "filename": "letter-005.html",
+    "labels": {
+      "TNM": "T3a N0 M0",
+      "Patient": "Wolfgang Braun"
+    },
+    "html_hash": "31fafabcbce03f1882c0648db34b7b44d3814d5f8db1323bf57edda79410446b"
+  },
+  {
+    "filename": "letter-004.html",
+    "labels": {
+      "Patient": "Anna Zimmermann"
+    },
+    "html_hash": "59a94efc811d173fefd6d0ff211b1de6812cd80d11cb6871095792dedd35d267"
+  },
+  {
+    "filename": "letter-003.html",
+    "labels": {
+      "Patient": "Peter Schulz"
+    },
+    "html_hash": "8972b296cbddea3ca24b95d3c0e9ce743da7db2ad54a98a80636aef68f19de40"
+  },
+  {
+    "filename": "letter-002.html",
+    "labels": {
+      "TNM": "T2 N1 M0",
+      "Patient": "Maria Hofmann"
+    },
+    "html_hash": "afeca6be3280acfa134a0f08e6adb468521e66b527627652c16ff323c78477da"
+  },
+  {
+    "filename": "letter-001.html",
+    "labels": {
+      "Patient": "Thomas Bergmann"
+    },
+    "html_hash": "96781213481e3f6f866ce59e71956b5393cccd8bde9085b5e3615620843985ba"
+  }
+]
