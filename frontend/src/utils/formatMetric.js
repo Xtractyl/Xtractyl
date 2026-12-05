@@ -20,3 +20,7 @@ export function formatCi(m, key) {
 export function formatMetric(m, key) {
   return m[key] === null ? "—" : `${formatValue(m, key)} ${formatCi(m, key)}`;
 }
+
+export function formatMs(value) {
+  return value === null ? "—" : value.toFixed(1);
+}
