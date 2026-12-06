@@ -1,0 +1,235 @@
+{
+  "micro": {
+    "tp": 4,
+    "fp": 5,
+    "fn": 4,
+    "tn": 2,
+    "precision": 0.4444444,
+    "precision_ci": [
+      0.188775, 
+      0.733353
+    ],
+    "recall": 0.5,
+    "recall_ci": [
+      0.215213,
+      0.784787
+    ],
+    "specificity": 0.285714,
+    "specificity_ci": [
+      0.0822172,
+      0.641071
+    ],
+    "npv": 0.333333,
+    "npv_ci": [
+      0.0967693, 
+      0.700012
+    ]
+  },
+  "per_label": {
+    "Patient": {
+      "tp": 3,
+      "fp": 2,
+      "fn": 3,
+      "tn": 0,
+      "precision": 0.6,
+      "precision_ci": [
+        0.23072, 
+        0.882382
+      ],
+      "recall": 0.5,
+      "recall_ci": [
+        0.187613, 
+        0.812387
+      ],
+   "specificity": 0,
+    "specificity_ci": [
+      0, 
+      0.657628
+    ],
+    "npv": 0,
+    "npv_ci": [
+      0, 
+      0.561506
+    ]
+    },
+    "TNM": {
+      "tp": 1,
+      "fp": 3,
+      "fn": 1,
+      "tn": 2,
+      "precision": 0.25,
+      "precision_ci": [
+        0.0455861, 
+        0.699364
+      ],
+      "recall": 0.5,
+      "recall_ci": [
+        0.0945287, 
+        0.905471
+      ],
+      "specificity": 0.4,
+      "specificity_ci": [
+        0.117618, 
+        0.76928
+      ],
+      "npv": 0.666667,
+      "npv_ci": [
+        0.207655, 
+        0.93851
+      ]
+    }
+  },
+  "labels": [
+    "Patient",
+    "TNM"
+  ],
+  "filenames_count": 6,
+  "task_metrics": [
+        {
+      "filename": "doc_a.html",
+      "per_label": {
+        "Patient": {
+          "gt": "Fay",
+          "pred": "Fay",
+          "dom_match": true,
+          "status": "tp"
+        },
+        "TNM": {
+          "gt": "T3",
+          "pred": "T4",
+          "dom_match": false,
+          "status": "fp_fn"
+        }
+      },
+      "counts": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1,
+        "tn": 0
+      }
+    },
+    {
+      "filename": "doc_b.html",
+      "per_label": {
+        "Patient": {
+          "gt": "Eve",
+          "pred": "",
+          "dom_match": null,
+          "status": "fp_fn"
+        },
+        "TNM": {
+          "gt": "",
+          "pred": "",
+          "dom_match": null,
+          "status": "fp"
+        }
+      },
+      "counts": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 1,
+        "tn": 0
+      }
+    },
+        {
+      "filename": "doc_c.html",
+      "per_label": {
+        "Patient": {
+          "gt": "Dee",
+          "pred": "<<<NO_MATCH>>>",
+          "dom_match": null,
+          "status": "fn"
+        },
+        "TNM": {
+          "gt": "",
+          "pred": "T2",
+          "dom_match": true,
+          "status": "fp"
+        }
+      },
+      "counts": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "tn": 0
+      }
+    },
+        {
+      "filename": "doc_d.html",
+      "per_label": {
+        "Patient": {
+          "gt": "Cid",
+          "pred": "Cy",
+          "dom_match": false,
+          "status": "fp_fn"
+        },
+        "TNM": {
+          "gt": "",
+          "pred": "<<<NO_MATCH>>>",
+          "dom_match": null,
+          "status": "tn"
+        }
+      },
+      "counts": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "tn": 1
+      }
+    },
+      {
+      "filename": "doc_e.html",
+      "per_label": {
+        "Patient": {
+          "gt": "Bob",
+          "pred": "Bob",
+          "dom_match": true,
+          "status": "tp"
+        },
+        "TNM": {
+          "gt": "T1",
+          "pred": "T1",
+          "dom_match": true,
+          "status": "tp"
+        }
+      },
+      "counts": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0
+      }
+    },
+        {
+      "filename": "doc_f.html",
+      "per_label": {
+        "Patient": {
+          "gt": "Ann",
+          "pred": "Ann",
+          "dom_match": true,
+          "status": "tp"
+        },
+        "TNM": {
+          "gt": "",
+          "pred": "<<<NO_MATCH>>>",
+          "dom_match": null,
+          "status": "tn"
+        }
+      },
+      "counts": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 1
+      }
+    }
+  ],
+  "performance": {
+    "task_ms_total_avg": 35,
+    "task_ms_total_p95": 60,
+    "task_ms_llm_total_avg": 17.5,
+    "task_ms_llm_total_p95": 30,
+    "task_ms_dom_extract_avg": 3.5,
+    "task_ms_dom_match_avg": 7
+  }
+}
