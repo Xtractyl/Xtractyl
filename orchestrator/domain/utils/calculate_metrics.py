@@ -88,7 +88,9 @@ def compute_metrics_from_rows(
     For each (html_hash, label):
        - TP if both present and identical
        - FP+FN if both present but different (wrong extraction counts as both)
-       - FN if GT present, pred missing
+       - FN if GT present, pred is the literal <<<NO_MATCH>>> sentinel
+       - FP+FN if GT present, pred is empty or missing (not the sentinel): a broken answer
+         counts as a wrong answer (FP) and the correct value is missed (FN)
        - FP if pred present, GT missing
        - TN if GT missing and pred is the literal <<<NO_MATCH>>> sentinel
        - FP if GT missing and pred is falsy but NOT the sentinel (empty
@@ -182,9 +184,17 @@ def compute_metrics_from_rows(
                     task_metrics_by_hash[html_hash]["counts"]["fp"] += 1
                     task_metrics_by_hash[html_hash]["counts"]["fn"] += 1
 
-            elif gt_present and not pr_present:
+            elif gt_present and pr_no_match:
                 fn += 1
                 status = "fn"
+                task_metrics_by_hash[html_hash]["counts"]["fn"] += 1
+
+            elif gt_present:
+                # pred is empty or missing, but not the NO_MATCH sentinel: like a wrong value
+                fp += 1
+                fn += 1
+                status = "fp_fn"
+                task_metrics_by_hash[html_hash]["counts"]["fp"] += 1
                 task_metrics_by_hash[html_hash]["counts"]["fn"] += 1
 
             elif (not gt_present) and pr_present:
