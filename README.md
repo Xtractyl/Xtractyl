@@ -679,12 +679,13 @@ Every (document, label) pair is compared by literal string equality (case and wh
 |---|---|---|
 | value | same value | TP |
 | value | different value | FP and FN |
-| value | `<<<NO_MATCH>>>`, empty or missing | FN |
+| value | `<<<NO_MATCH>>>` | FN |
+| value | empty or missing | FP and FN |
 | none | value | FP |
 | none | `<<<NO_MATCH>>>` | TN |
 | none | empty or missing | FP |
 
-A wrong value counts as a wrong answer (FP) and as a missed correct value (FN), so the four counts do not add up to the number of pairs. A label without a ground truth value only counts as TN if the model answered with the literal `<<<NO_MATCH>>>` (see the caution about the system prompt above).
+A wrong value or an empty or missing prediction counts as a wrong answer (FP), and a missed correct value also as a FN, so the four counts do not add up to the number of pairs. A label without a ground truth value only counts as TN if the model answered with the literal `<<<NO_MATCH>>>` (see the caution about the system prompt above).
 
 - Precision = TP / (TP + FP)
 - Recall = TP / (TP + FN)
