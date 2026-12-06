@@ -1,7 +1,7 @@
-# orchestrator/routes/utils/calculate_metrics.py
+# orchestrator/domain/utils/calculate_metrics.py
 from __future__ import annotations
 
-from math import sqrt
+from math import ceil, sqrt
 from typing import Dict, List, Optional, Tuple
 
 _Z_95 = 1.96
@@ -45,15 +45,16 @@ def metrics_from_counts(tp: int, fp: int, fn: int, tn: int) -> dict:
     return out
 
 
-def _avg(xs: List[float]) -> float:
-    return sum(xs) / len(xs) if xs else 0.0
+def _avg(xs: List[float]) -> Optional[float]:
+    return sum(xs) / len(xs) if xs else None
 
 
-def _p95(xs: List[float]) -> float:
+def _p95(xs: List[float]) -> Optional[float]:
     if not xs:
-        return 0.0
+        return None
     s = sorted(xs)
-    i = max(0, min(len(s) - 1, int(round(0.95 * (len(s) - 1)))))
+    # nearest rank: the smallest value with at least 95 % of the values at or below it
+    i = ceil(0.95 * len(s)) - 1
     return float(s[i])
 
 
@@ -87,7 +88,9 @@ def compute_metrics_from_rows(
     For each (html_hash, label):
        - TP if both present and identical
        - FP+FN if both present but different (wrong extraction counts as both)
-       - FN if GT present, pred missing
+       - FN if GT present, pred is the literal <<<NO_MATCH>>> sentinel
+       - FP+FN if GT present, pred is empty or missing (not the sentinel): a broken answer
+         counts as a wrong answer (FP) and the correct value is missed (FN)
        - FP if pred present, GT missing
        - TN if GT missing and pred is the literal <<<NO_MATCH>>> sentinel
        - FP if GT missing and pred is falsy but NOT the sentinel (empty
@@ -106,10 +109,11 @@ def compute_metrics_from_rows(
 
      Returns:
        {
-         "micro": metrics_from_counts(...)   # counts + metrics + <metric>_ci
-         "per_label": {label: metrics_from_counts(...)}
+         "micro": metrics_from_counts(...),   # counts + metrics + <metric>_ci
+         "per_label": {label: metrics_from_counts(...)},
+         "labels": all_labels,
          "filenames_count": len(all_hashes),
-         "task_metrics": [task_metrics_by_hash[h] for h in all_hashes],
+         "performance": {...},   # averages of the four task times, p95 of total and LLM time
        }
     """
     gt_by_hash = {r["html_hash"]: r for r in gt_rows}
@@ -141,7 +145,6 @@ def compute_metrics_from_rows(
     perf_task_ms_llm_total: List[float] = []
     perf_task_ms_dom_extract: List[float] = []
     perf_task_ms_dom_match: List[float] = []
-    n_tasks_with_perf = 0
 
     for lab in all_labels:
         tp = fp = fn = tn = 0
@@ -160,7 +163,6 @@ def compute_metrics_from_rows(
                 perf_task_ms_llm_total.append(float(pred["task_ms_llm_total"]))
                 perf_task_ms_dom_extract.append(float(pred["task_ms_dom_extract"]))
                 perf_task_ms_dom_match.append(float(pred["task_ms_dom_match"]))
-                n_tasks_with_perf += 1
                 task_metrics_by_hash[html_hash]["_perf_collected"] = True
 
             gt_val = (gt_by_hash[html_hash].get("labels") or {}).get(lab, "")
@@ -182,9 +184,17 @@ def compute_metrics_from_rows(
                     task_metrics_by_hash[html_hash]["counts"]["fp"] += 1
                     task_metrics_by_hash[html_hash]["counts"]["fn"] += 1
 
-            elif gt_present and not pr_present:
+            elif gt_present and pr_no_match:
                 fn += 1
                 status = "fn"
+                task_metrics_by_hash[html_hash]["counts"]["fn"] += 1
+
+            elif gt_present:
+                # pred is empty or missing, but not the NO_MATCH sentinel: like a wrong value
+                fp += 1
+                fn += 1
+                status = "fp_fn"
+                task_metrics_by_hash[html_hash]["counts"]["fp"] += 1
                 task_metrics_by_hash[html_hash]["counts"]["fn"] += 1
 
             elif (not gt_present) and pr_present:
@@ -210,7 +220,7 @@ def compute_metrics_from_rows(
             task_metrics_by_hash[html_hash]["per_label"][lab] = {
                 "gt": gt_val,
                 "pred": pr_val,
-                "dom_match": pred_by_hash[html_hash]["dom_match_by_label"][lab],
+                "dom_match": (pred_by_hash[html_hash].get("dom_match_by_label") or {}).get(lab),
                 "status": status,
             }
 
@@ -222,16 +232,11 @@ def compute_metrics_from_rows(
         per_label[lab] = metrics_from_counts(tp, fp, fn, tn)
 
     performance = {
-        "n_tasks_with_perf": n_tasks_with_perf,
-        "task_ms_total_sum": sum(perf_task_ms_total),
         "task_ms_total_avg": _avg(perf_task_ms_total),
         "task_ms_total_p95": _p95(perf_task_ms_total),
-        "task_ms_llm_total_sum": sum(perf_task_ms_llm_total),
         "task_ms_llm_total_avg": _avg(perf_task_ms_llm_total),
         "task_ms_llm_total_p95": _p95(perf_task_ms_llm_total),
-        "task_ms_dom_extract_sum": sum(perf_task_ms_dom_extract),
         "task_ms_dom_extract_avg": _avg(perf_task_ms_dom_extract),
-        "task_ms_dom_match_sum": sum(perf_task_ms_dom_match),
         "task_ms_dom_match_avg": _avg(perf_task_ms_dom_match),
     }
 

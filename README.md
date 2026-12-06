@@ -21,7 +21,8 @@
 **Xtractyl** is a modular, local, human-in-the-loop framework for evaluating LLM-based extractive question answering (answering questions with exact text passages from the input). It helps you find the right model, system prompt, and question formulation before serving that exact configuration in production.
 
 
-It converts input documents → HTML/DOM → pre-labels them with an LLM → enables manual review via Label Studio → and evaluates the result against a human-validated ground truth (precision, recall, F1, latency [confidence intervals and additional metrics will soon be added]). Once a configuration is validated, the next step (coming soon) is to promote it to a locked, monitored extraction endpoint.
+It converts input documents → HTML/DOM → pre-labels them with an LLM → enables manual review via Label Studio → and evaluates the result against a human-validated ground truth (precision, recall, specificity, NPV, each with a 95% Wilson confidence interval, and latency). Once a configuration is validated, the next step (coming soon) is to promote it to a locked, monitored extraction endpoint.
+
 
 
 Designed for **privacy-first**, human-validated evaluation, with built-in comparison across models, prompts, and question formulations.
@@ -367,7 +368,8 @@ make unit-worker_prelabel
 make unit-ml_backend
 ```
 
-Note: Unit tests for evaluation metrics (precision, recall, specificity, NPV, confidence intervals, confusion matrix calculations) are planned but not yet implemented. Current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
+Note: Unit tests for the evaluation metrics currently only cover the 95th percentile of the task times. The counting of TP/FP/FN/TN and the calculation of precision, recall, specificity, NPV and their confidence intervals are planned but not yet covered. Current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
+
 
 #### Managing Python dependencies (lock files)
 
@@ -668,6 +670,29 @@ If you did not add any changes to the code, you can go back to the normal setup 
 > THE FOLLOWING IMAGE SHOWS SYNTHETIC DATA ONLY AND IS AN EXAMPLE FOR RESEARCH USE 
 ![Evaluate AI 3](assets/evaluation_3.png)
 
+
+### How predictions are counted
+
+Every (document, label) pair is compared by literal string equality (case and whitespace sensitive):
+
+| Ground truth | Prediction | Counted as |
+|---|---|---|
+| value | same value | TP |
+| value | different value | FP and FN |
+| value | `<<<NO_MATCH>>>` | FN |
+| value | empty or missing | FP and FN |
+| none | value | FP |
+| none | `<<<NO_MATCH>>>` | TN |
+| none | empty or missing | FP |
+
+A wrong value or an empty or missing prediction counts as a wrong answer (FP), and a missed correct value also as a FN, so the four counts do not add up to the number of pairs. A label without a ground truth value only counts as TN if the model answered with the literal `<<<NO_MATCH>>>` (see the caution about the system prompt above).
+
+- Precision = TP / (TP + FP)
+- Recall = TP / (TP + FN)
+- Specificity = TN / (TN + FP)
+- NPV = TN / (TN + FN)
+
+Each metric comes with a 95% Wilson confidence interval. A metric whose denominator is 0 is undefined and shown as "—". The intervals assume independent (document, label) pairs, which does not hold perfectly for the overall (micro) values, because the labels of one document can be correlated; this is tolerated.
 
 9. **Monitor Evaluation Drift/Regression over Time for a Standard Set** (`/evaluationdrift`)  
    - Choose your project

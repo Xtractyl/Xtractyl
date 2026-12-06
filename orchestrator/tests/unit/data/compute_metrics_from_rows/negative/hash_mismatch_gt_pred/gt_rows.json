@@ -1,0 +1,46 @@
+[
+  {
+    "filename": "doc_f.html",
+    "labels": {
+      "Patient": "Ann"
+    },
+    "html_hash": "h1"
+  },
+  {
+    "filename": "doc_e.html",
+    "labels": {
+      "TNM": "T1",
+      "Patient": "Bob"
+    },
+    "html_hash": "h2"
+  },
+  {
+    "filename": "doc_d.html",
+    "labels": {
+      "Patient": "Cid"
+    },
+    "html_hash": "h3"
+  },
+  {
+    "filename": "doc_c.html",
+    "labels": {
+      "Patient": "Dee"
+    },
+    "html_hash": "h4"
+  },
+  {
+    "filename": "doc_b.html",
+    "labels": {
+      "Patient": "Eve"
+    },
+    "html_hash": "h5"
+  },
+  {
+    "filename": "doc_a.html",
+    "labels": {
+      "TNM": "T3",
+      "Patient": "Fay"
+    },
+    "html_hash": "h6"
+  }
+]

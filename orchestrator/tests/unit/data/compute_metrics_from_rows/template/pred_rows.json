@@ -1,0 +1,98 @@
+[
+  {
+    "filename": "letter-001.html",
+    "labels": {
+      "TNM": "<<<NO_MATCH>>>",
+      "Patient": "Thomas Bergmann"
+    },
+    "dom_match_by_label": {
+      "TNM": false,
+      "Patient": true
+    },
+    "task_ms_total": 15447.217465378344,
+    "task_ms_llm_total": 15084.237964823842,
+    "task_ms_dom_extract": 362.8816669806838,
+    "task_ms_dom_match": 0.09783357381820679,
+    "html_hash": "96781213481e3f6f866ce59e71956b5393cccd8bde9085b5e3615620843985ba"
+  },
+  {
+    "filename": "letter-002.html",
+    "labels": {
+      "TNM": "T2 N1 M0",
+      "Patient": "Maria Hofmann"
+    },
+    "dom_match_by_label": {
+      "TNM": true,
+      "Patient": true
+    },
+    "task_ms_total": 17647.360342554748,
+    "task_ms_llm_total": 17288.335217162967,
+    "task_ms_dom_extract": 358.93404111266136,
+    "task_ms_dom_match": 0.09108427911996841,
+    "html_hash": "afeca6be3280acfa134a0f08e6adb468521e66b527627652c16ff323c78477da"
+  },
+  {
+    "filename": "letter-003.html",
+    "labels": {
+      "TNM": "<<<NO_MATCH>>>",
+      "Patient": "Peter Schulz"
+    },
+    "dom_match_by_label": {
+      "TNM": false,
+      "Patient": true
+    },
+    "task_ms_total": 41331.327269785106,
+    "task_ms_llm_total": 41005.12181036174,
+    "task_ms_dom_extract": 326.1397508904338,
+    "task_ms_dom_match": 0.06570853292942047,
+    "html_hash": "8972b296cbddea3ca24b95d3c0e9ce743da7db2ad54a98a80636aef68f19de40"
+  },
+  {
+    "filename": "letter-004.html",
+    "labels": {
+      "TNM": "<<<NO_MATCH>>>",
+      "Patient": "Anna Zimmermann"
+    },
+    "dom_match_by_label": {
+      "TNM": false,
+      "Patient": true
+    },
+    "task_ms_total": 13066.218964755535,
+    "task_ms_llm_total": 12721.607089973986,
+    "task_ms_dom_extract": 344.53870821744204,
+    "task_ms_dom_match": 0.07316656410694122,
+    "html_hash": "59a94efc811d173fefd6d0ff211b1de6812cd80d11cb6871095792dedd35d267"
+  },
+  {
+    "filename": "letter-005.html",
+    "labels": {
+      "TNM": "T3a N0 M0",
+      "Patient": "Wolfgang Braun"
+    },
+    "dom_match_by_label": {
+      "TNM": true,
+      "Patient": true
+    },
+    "task_ms_total": 12392.233209684491,
+    "task_ms_llm_total": 12044.310669414699,
+    "task_ms_dom_extract": 347.85224962979555,
+    "task_ms_dom_match": 0.07029063999652863,
+    "html_hash": "31fafabcbce03f1882c0648db34b7b44d3814d5f8db1323bf57edda79410446b"
+  },
+  {
+    "filename": "letter-006.html",
+    "labels": {
+      "TNM": "<<<NO_MATCH>>>",
+      "Patient": "Heinrich Vogel"
+    },
+    "dom_match_by_label": {
+      "TNM": false,
+      "Patient": true
+    },
+    "task_ms_total": 24119.786052964628,
+    "task_ms_llm_total": 23700.330095365644,
+    "task_ms_dom_extract": 419.3290416151285,
+    "task_ms_dom_match": 0.12691598385572433,
+    "html_hash": "3ae9391dbe0f1b40cf228e189dc1d8b84bfbdfe4c0dd3e627690a45e3fb4cce4"
+  }
+]

@@ -1,6 +1,6 @@
 // src/components/EvaluateAIPage/EvaluationResults.jsx
 import React from "react";
-import { METRICS, formatCi, formatValue } from "../../utils/formatMetric.js";
+import { METRICS, formatCi, formatMs, formatValue } from "../../utils/formatMetric.js";
 
 export default function EvaluationResults({ loading, errorMsg, result }) {
   if (loading) return <div className="mt-6">Running evaluation…</div>;
@@ -168,9 +168,9 @@ export default function EvaluationResults({ loading, errorMsg, result }) {
           </div>
 
           <div className="mt-3 text-xs text-xtractyl-outline/80">
-            Number of Tasks: {metrics.performance.n_tasks_with_perf} · p95 for Time Per Task [DOM
-            extraction + LLM + DOM matching]: {metrics.performance.task_ms_total_p95.toFixed(1)} ms
-            · p95 for LLM Time Per Task: {metrics.performance.task_ms_llm_total_p95.toFixed(1)} ms
+            Number of Tasks: {metrics.filenames_count} · p95 for Time Per Task [DOM extraction + LLM
+            + DOM matching]: {formatMs(metrics.performance.task_ms_total_p95)} ms · p95 for LLM Time
+            Per Task: {formatMs(metrics.performance.task_ms_llm_total_p95)} ms
           </div>
         </div>
       )}
