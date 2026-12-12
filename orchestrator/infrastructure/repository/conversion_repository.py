@@ -14,8 +14,8 @@ class ConversionRepository(ConversionRepositoryInterface):
     def project_exists(self, name: str) -> bool:
         return self._db.query(Project).filter(Project.name == name).first() is not None
 
-    def create_project(self, name: str) -> None:
-        project = Project(name=name)
+    def create_project(self, name: str, source: str) -> None:
+        project = Project(name=name, source=source)
         self._db.add(project)
         self._db.flush()
 
