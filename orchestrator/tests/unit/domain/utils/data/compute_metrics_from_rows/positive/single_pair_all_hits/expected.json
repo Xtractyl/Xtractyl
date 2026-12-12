@@ -1,0 +1,8 @@
+{
+  "micro": {"tp": 1, "fp": 0, "fn": 0, "tn": 0, "precision": 1.0, "precision_ci": [0.206543, 1.0], "recall": 1.0, "recall_ci": [0.206543, 1.0], "specificity": null, "specificity_ci": null, "npv": null, "npv_ci": null},
+  "per_label": {"Patient": {"tp": 1, "fp": 0, "fn": 0, "tn": 0, "precision": 1.0, "precision_ci": [0.206543, 1.0], "recall": 1.0, "recall_ci": [0.206543, 1.0], "specificity": null, "specificity_ci": null, "npv": null, "npv_ci": null}},
+  "labels": ["Patient"],
+  "filenames_count": 1,
+  "task_metrics": [{"filename": "doc_a.html", "per_label": {"Patient": {"gt": "Ann", "pred": "Ann", "dom_match": true, "status": "tp"}}, "counts": {"tp": 1, "fp": 0, "fn": 0, "tn": 0}}],
+  "performance": {"task_ms_total_avg": 10, "task_ms_total_p95": 10, "task_ms_llm_total_avg": 5, "task_ms_llm_total_p95": 5, "task_ms_dom_extract_avg": 1, "task_ms_dom_match_avg": 2}
+}

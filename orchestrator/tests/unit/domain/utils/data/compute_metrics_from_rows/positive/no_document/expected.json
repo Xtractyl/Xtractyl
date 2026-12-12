@@ -1,0 +1,8 @@
+{
+  "micro": {"tp": 0, "fp": 0, "fn": 0, "tn": 0, "precision": null, "precision_ci": null, "recall": null, "recall_ci": null, "specificity": null, "specificity_ci": null, "npv": null, "npv_ci": null},
+  "per_label": {"Patient": {"tp": 0, "fp": 0, "fn": 0, "tn": 0, "precision": null, "precision_ci": null, "recall": null, "recall_ci": null, "specificity": null, "specificity_ci": null, "npv": null, "npv_ci": null}},
+  "labels": ["Patient"],
+  "filenames_count": 0,
+  "task_metrics": [],
+  "performance": {"task_ms_total_avg": null, "task_ms_total_p95": null, "task_ms_llm_total_avg": null, "task_ms_llm_total_p95": null, "task_ms_dom_extract_avg": null, "task_ms_dom_match_avg": null}
+}

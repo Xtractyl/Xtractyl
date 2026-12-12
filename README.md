@@ -368,7 +368,7 @@ make unit-worker_prelabel
 make unit-ml_backend
 ```
 
-Note: Unit tests for the evaluation metrics currently only cover the 95th percentile of the task times. The counting of TP/FP/FN/TN and the calculation of precision, recall, specificity, NPV and their confidence intervals are planned but not yet covered. Current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
+Note: Unit tests for the evaluation metrics cover the 95th percentile of the task times, the counting of TP/FP/FN/TN for every combination of ground truth and prediction (see "How predictions are counted") and the full output of the metrics calculation (per-label and micro precision, recall, specificity, NPV with Wilson confidence intervals, per-task results and performance) for an independent data set that was calculated by hand. The data-driven tests read their cases from orchestrator/tests/unit/domain/utils/data/ (positive/ for expected outputs, negative/ for expected errors). Other current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
 
 
 #### Managing Python dependencies (lock files)
@@ -692,7 +692,7 @@ A wrong value or an empty or missing prediction counts as a wrong answer (FP), a
 - Specificity = TN / (TN + FP)
 - NPV = TN / (TN + FN)
 
-Each metric comes with a 95% Wilson confidence interval. A metric whose denominator is 0 is undefined and shown as "—". The intervals assume independent (document, label) pairs, which does not hold perfectly for the overall (micro) values, because the labels of one document can be correlated; this is tolerated.
+Each metric comes with a 95% Wilson confidence interval, calculated with z = 1.96 (the usual approximation for the 95% level). A metric whose denominator is 0 is undefined and shown as "—". The intervals assume independent (document, label) pairs, which does not hold perfectly for the overall (micro) values, because the labels of one document can be correlated; this is tolerated.
 
 9. **Monitor Evaluation Drift/Regression over Time for a Standard Set** (`/evaluationdrift`)  
    - Choose your project

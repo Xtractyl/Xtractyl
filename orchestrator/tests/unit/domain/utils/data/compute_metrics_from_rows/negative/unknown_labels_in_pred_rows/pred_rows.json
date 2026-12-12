@@ -1,0 +1,99 @@
+[
+  {
+    "filename": "doc_a.html",
+    "labels": {
+      "TNM": "T4",
+      "Patient": "Fay",
+      "Foo": "x" 
+    },
+    "dom_match_by_label": {
+      "TNM": false,
+      "Patient": true
+    },
+    "task_ms_total": 40,
+    "task_ms_llm_total": 20,
+    "task_ms_dom_extract": 4,
+    "task_ms_dom_match": 8,
+    "html_hash": "h6"
+  },
+  {
+    "filename": "doc_f.html",
+    "labels": {
+      "TNM": "<<<NO_MATCH>>>",
+      "Patient": "Ann"
+    },
+    "dom_match_by_label": {
+      "TNM": null,
+      "Patient": true
+    },
+    "task_ms_total": 30,
+    "task_ms_llm_total": 15,
+    "task_ms_dom_extract": 3,
+    "task_ms_dom_match": 6,
+    "html_hash": "h1"
+  },
+  {
+    "filename": "doc_d.html",
+    "labels": {
+      "TNM": "<<<NO_MATCH>>>",
+      "Patient": "Cy"
+    },
+    "dom_match_by_label": {
+      "TNM": null,
+      "Patient": false
+    },
+    "task_ms_total": 60,
+    "task_ms_llm_total": 30,
+    "task_ms_dom_extract": 6,
+    "task_ms_dom_match": 12,
+    "html_hash": "h3"
+  },
+  {
+    "filename": "doc_c.html",
+    "labels": {
+      "TNM": "T2",
+      "Patient": "<<<NO_MATCH>>>"
+    },
+    "dom_match_by_label": {
+      "TNM": true,
+      "Patient": null
+    },
+    "task_ms_total": 20,
+    "task_ms_llm_total": 10,
+    "task_ms_dom_extract": 2,
+    "task_ms_dom_match": 4,
+    "html_hash": "h4"
+  },
+    {
+    "filename": "doc_e.html",
+    "labels": {
+      "TNM": "T1",
+      "Patient": "Bob"
+    },
+    "dom_match_by_label": {
+      "TNM": true,
+      "Patient": true
+    },
+    "task_ms_total": 10,
+    "task_ms_llm_total": 5,
+    "task_ms_dom_extract": 1,
+    "task_ms_dom_match": 2,
+    "html_hash": "h2"
+  },
+  {
+    "filename": "doc_b.html",
+    "labels": {
+      "TNM": "",
+      "Patient": ""
+    },
+    "dom_match_by_label": {
+      "TNM": null,
+      "Patient": null
+    },
+    "task_ms_total": 50,
+    "task_ms_llm_total": 25,
+    "task_ms_dom_extract": 5,
+    "task_ms_dom_match": 10,
+    "html_hash": "h5"
+  }
+]
