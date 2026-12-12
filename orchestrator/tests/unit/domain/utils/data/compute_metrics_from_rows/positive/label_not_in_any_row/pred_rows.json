@@ -1,0 +1,12 @@
+[
+  {
+    "filename": "doc_a.html",
+    "labels": {},
+    "dom_match_by_label": {},
+    "task_ms_total": 10,
+    "task_ms_llm_total": 5,
+    "task_ms_dom_extract": 1,
+    "task_ms_dom_match": 2,
+    "html_hash": "h1"
+  }
+]
