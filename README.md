@@ -692,7 +692,7 @@ A wrong value or an empty or missing prediction counts as a wrong answer (FP), a
 - Specificity = TN / (TN + FP)
 - NPV = TN / (TN + FN)
 
-Each metric comes with a 95% Wilson confidence interval. A metric whose denominator is 0 is undefined and shown as "—". The intervals assume independent (document, label) pairs, which does not hold perfectly for the overall (micro) values, because the labels of one document can be correlated; this is tolerated.
+Each metric comes with a 95% Wilson confidence interval, calculated with z = 1.96 (the usual approximation for the 95% level). A metric whose denominator is 0 is undefined and shown as "—". The intervals assume independent (document, label) pairs, which does not hold perfectly for the overall (micro) values, because the labels of one document can be correlated; this is tolerated.
 
 9. **Monitor Evaluation Drift/Regression over Time for a Standard Set** (`/evaluationdrift`)  
    - Choose your project
