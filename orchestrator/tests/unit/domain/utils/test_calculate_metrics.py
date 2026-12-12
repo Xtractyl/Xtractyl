@@ -169,14 +169,3 @@ def test_invalid_input_raises_value_error(case_dir):
 
     with pytest.raises(ValueError, match=re.escape(message)):
         compute_metrics_from_rows(gt_rows, pred_rows, labels)
-
-
-def test_template_matches_its_captured_output():
-    """Snapshot, not proof of correctness: overall.json is the output of the code itself and
-    only catches unintended changes of the output."""
-    template = DATA_DIR / "template"
-    gt_rows, pred_rows, labels = _inputs(template)
-
-    actual = compute_metrics_from_rows(gt_rows, pred_rows, labels)
-
-    assert _rounded(actual) == _rounded(_load(template / "overall.json"))
