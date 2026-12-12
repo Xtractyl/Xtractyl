@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Date,
     Float,
     ForeignKey,
     Index,
@@ -28,6 +29,7 @@ class Project(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(Text, nullable=False, unique=True)
+    source = Column(Text, nullable=False)
     label_studio_id = Column(Integer, nullable=True)
     groundtruth = Column(
         Text,
@@ -43,6 +45,10 @@ class Project(Base):
     updated_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), onupdate=func.now())
 
     __table_args__ = (
+        CheckConstraint(
+            "source IN ('file_pdf', 'fhir_pdf', 'fhir_html')",
+            name="ck_projects_source_values",
+        ),
         CheckConstraint(
             "groundtruth IN ('none', 'internal', 'external')",
             name="ck_projects_groundtruth_values",
@@ -79,11 +85,49 @@ class File(Base):
     html_key = Column(Text, nullable=True)
     pdf_hash = Column(Text, nullable=True)
     html_hash = Column(Text, nullable=True)
+    fhir_identifier = Column(Text, nullable=True)
+    fhir_version = Column(Text, nullable=True)
+    fhir_json_key = Column(Text, nullable=True)
     error = Column(Text, nullable=True)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
     updated_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    __table_args__ = (UniqueConstraint("project", "filename", name="uq_files_project_filename"),)
+    __table_args__ = (
+        UniqueConstraint("project", "filename", name="uq_files_project_filename"),
+        UniqueConstraint("project", "fhir_identifier", name="uq_files_project_fhir_identifier"),
+    )
+
+
+class FhirImport(Base):
+    __tablename__ = "fhir_imports"
+
+    id = Column(Integer, primary_key=True)
+    project = Column(Text, ForeignKey("projects.name"), nullable=False)
+    date_from = Column(Date, nullable=False)
+    date_to = Column(Date, nullable=False)
+    max_sample_size = Column(Integer, nullable=False)
+    min_sample_size = Column(Integer, nullable=False)
+    candidates_found = Column(Integer, nullable=True)
+    sampling_seed = Column(Text, nullable=True)
+    status = Column(Text, nullable=False, default="planning")
+    total_files = Column(Integer, nullable=True)
+    imported_files = Column(Integer, nullable=False, default=0)
+    error = Column(Text, nullable=True)
+    created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
+    updated_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("project", name="uq_fhir_imports_project"),
+        CheckConstraint(
+            "status IN ('planning', 'importing', 'done', 'failed', 'cancelled')",
+            name="ck_fhir_imports_status_values",
+        ),
+        CheckConstraint("date_from <= date_to", name="ck_fhir_imports_date_range"),
+        CheckConstraint("min_sample_size >= 1", name="ck_fhir_imports_min_sample_size_positive"),
+        CheckConstraint(
+            "min_sample_size <= max_sample_size", name="ck_fhir_imports_min_not_above_max"
+        ),
+    )
 
 
 class Evaluation(Base):
