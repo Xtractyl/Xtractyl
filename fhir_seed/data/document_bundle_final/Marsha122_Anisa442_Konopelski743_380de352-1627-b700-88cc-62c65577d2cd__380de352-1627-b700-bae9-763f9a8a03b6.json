@@ -14,7 +14,7 @@
         "language": "en",
         "text": {
           "status": "additional",
-          "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO header</p></div>"
+          "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Discharge summary, admission 2017-09-14 to 2017-09-16.</p></div>"
         },
         "status": "preliminary",
         "type": {
@@ -47,14 +47,14 @@
             "title": "Reason for admission",
             "text": {
               "status": "additional",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Chest pain with suspected myocardial infarction.</p></div>"
             }
           },
           {
             "title": "Diagnoses",
             "text": {
               "status": "additional",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Acute non-ST segment elevation myocardial infarction.</p><p>History of myocardial infarction.</p></div>"
             },
             "entry": [
               {
@@ -66,21 +66,21 @@
             "title": "Hospital course",
             "text": {
               "status": "additional",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Coronary angiography was performed and followed by percutaneous coronary intervention.</p><p>The patient was discharged on 2017-09-16.</p></div>"
             }
           },
           {
             "title": "Results",
             "text": {
               "status": "generated",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Transthoracic echocardiography was performed.</p></div>"
             }
           },
           {
             "title": "Medications at discharge",
             "text": {
               "status": "generated",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Aspirin 81 mg, prasugrel 10 mg, metoprolol tartrate 25 mg, losartan potassium 50 mg, ezetimibe 10 mg / simvastatin 20 mg.</p></div>"
             },
             "entry": [
               {
@@ -110,7 +110,7 @@
             "title": "Procedures",
             "text": {
               "status": "generated",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Angiography of coronary artery.</p><p>Percutaneous coronary intervention.</p><p>Transthoracic echocardiography.</p><p>Risk assessment.</p></div>"
             },
             "entry": [
               {
@@ -131,7 +131,7 @@
             "title": "Follow-up",
             "text": {
               "status": "additional",
-              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>TODO</p></div>"
+              "div": "<div xmlns='http://www.w3.org/1999/xhtml'><p>Outpatient cardiology follow-up.</p></div>"
             }
           }
         ]
