@@ -5,7 +5,9 @@ from infrastructure.interfaces.repository import ConversionRepositoryInterface
 
 class FakeConversionRepo(ConversionRepositoryInterface):
     def __init__(self, existing_projects=None):
-        self.projects = {name: Project(name=name) for name in (existing_projects or [])}
+        self.projects = {
+            name: Project(name=name, source="file_pdf") for name in (existing_projects or [])
+        }
         self.files = []
         self.conversion_jobs = {}
         self._next_job_id = 1
@@ -15,8 +17,8 @@ class FakeConversionRepo(ConversionRepositoryInterface):
     def project_exists(self, name):
         return name in self.projects
 
-    def create_project(self, name):
-        self.projects[name] = Project(name=name)
+    def create_project(self, name, source):
+        self.projects[name] = Project(name=name, source=source)
 
     def create_file(self, project, filename, pdf_key):
         self.files.append(File(project=project, filename=filename, pdf_key=pdf_key))

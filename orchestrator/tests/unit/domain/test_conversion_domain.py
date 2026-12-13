@@ -33,6 +33,7 @@ def test_prepare_conversion_creates_project_files_and_job():
     result = prepare_conversion(cmd, storage=storage, repo=repo)
 
     assert set(repo.projects.keys()) == {"my-project"}
+    assert repo.projects["my-project"].source == "file_pdf"
     assert storage.bucket_ensured is True
     assert [f.filename for f in repo.files] == ["a.pdf", "b.pdf"]
     assert repo.conversion_jobs[1].project == "my-project"

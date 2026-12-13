@@ -1,5 +1,6 @@
 # orchestrator/infrastructure/interfaces/repository.py
 from abc import ABC, abstractmethod
+from datetime import date
 from typing import List, Optional
 
 
@@ -8,7 +9,7 @@ class ConversionRepositoryInterface(ABC):
     def project_exists(self, name: str) -> bool: ...
 
     @abstractmethod
-    def create_project(self, name: str) -> None: ...
+    def create_project(self, name: str, source: str) -> None: ...
 
     @abstractmethod
     def create_file(self, project: str, filename: str, pdf_key: str) -> None: ...
@@ -48,6 +49,33 @@ class ConversionRepositoryInterface(ABC):
 
     @abstractmethod
     def increment_converted_files(self, job_id: int) -> None: ...
+
+
+class FhirImportRepositoryInterface(ABC):
+    @abstractmethod
+    def project_exists(self, name: str) -> bool: ...
+
+    @abstractmethod
+    def create_project(self, name: str, source: str) -> None: ...
+
+    @abstractmethod
+    def create_fhir_import(
+        self,
+        project: str,
+        date_from: date,
+        date_to: date,
+        max_sample_size: int,
+        min_sample_size: int,
+    ) -> int: ...
+
+    @abstractmethod
+    def get_fhir_import(self, job_id: int): ...
+
+    @abstractmethod
+    def delete_project_cascade(self, project: str) -> None: ...
+
+    @abstractmethod
+    def commit(self) -> None: ...
 
 
 class ProjectRepositoryInterface(ABC):

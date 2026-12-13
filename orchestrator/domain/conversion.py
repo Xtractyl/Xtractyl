@@ -27,7 +27,7 @@ def prepare_conversion(
             code="PROJECT_ALREADY_EXISTS",
             message="A project with this name already exists.",
         )
-    repo.create_project(cmd.project)
+    repo.create_project(cmd.project, source="file_pdf")
     storage.ensure_bucket()
     presigned_urls = []
     for filename in cmd.filenames:
