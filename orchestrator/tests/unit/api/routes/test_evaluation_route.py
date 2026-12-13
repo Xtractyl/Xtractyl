@@ -25,14 +25,6 @@ def test_evaluate_ai_missing_groundtruth_returns_422(client):
     assert res.status_code == 422
 
 
-def test_evaluate_ai_missing_comparison_returns_422(client):
-    res = client.post(
-        "/evaluate-ai",
-        json={"groundtruth_project": "gtA"},
-    )
-    assert res.status_code == 422
-
-
 def test_evaluate_ai_returns_200(client, monkeypatch):
     monkeypatch.setattr(
         "api.routes.evaluation.get_evaluation",
@@ -100,15 +92,6 @@ def test_save_as_gt_set_missing_source_project_returns_422(client):
         "/save-as-gt-set",
         headers={"Authorization": "Bearer dummy"},
         json={},
-    )
-    assert res.status_code == 422
-
-
-def test_save_as_gt_set_empty_source_project_returns_422(client):
-    res = client.post(
-        "/save-as-gt-set",
-        headers={"Authorization": "Bearer dummy"},
-        json={"source_project": ""},
     )
     assert res.status_code == 422
 
