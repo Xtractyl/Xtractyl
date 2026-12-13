@@ -4,7 +4,11 @@ import time
 
 import redis
 from domain.errors import ExternalServiceError
-from infrastructure.interfaces.queue import ConversionQueueInterface, PrelabelQueueInterface
+from infrastructure.interfaces.queue import (
+    ConversionQueueInterface,
+    FhirBundleImportQueueInterface,
+    PrelabelQueueInterface,
+)
 
 
 class RedisJobQueue:
@@ -42,6 +46,28 @@ class RedisJobQueue:
 class RedisConversionQueue(RedisJobQueue, ConversionQueueInterface):
     def push_conversion_job(self, job_id: int, project: str, pdf_keys: list[str]) -> None:
         self._push({"job_id": job_id, "project": project, "pdf_keys": pdf_keys})
+
+
+class RedisFhirBundleImportQueue(RedisJobQueue, FhirBundleImportQueueInterface):
+    def push_fhir_bundle_import_job(
+        self,
+        job_id: int,
+        project: str,
+        date_from: str,
+        date_to: str,
+        max_sample_size: int,
+        min_sample_size: int,
+    ) -> None:
+        self._push(
+            {
+                "job_id": job_id,
+                "project": project,
+                "date_from": date_from,
+                "date_to": date_to,
+                "max_sample_size": max_sample_size,
+                "min_sample_size": min_sample_size,
+            }
+        )
 
 
 class RedisPrelabelQueue(RedisJobQueue, PrelabelQueueInterface):
