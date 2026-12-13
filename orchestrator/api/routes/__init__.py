@@ -3,6 +3,7 @@
 from .conversion import register as register_conversion
 from .evaluation import register as register_evaluation
 from .evaluation_views import register as register_evaluation_views
+from .fhir import register as register_fhir
 from .health import register as register_health
 from .jobs import register as register_jobs
 from .ollama import register as register_ollama
@@ -15,6 +16,7 @@ def register_routes(
     spec,
     storage,
     conversion_queue,
+    fhir_bundle_import_queue,
     prelabel_queue,
     session_factory,
     label_studio,
@@ -25,6 +27,7 @@ def register_routes(
     register_conversion(
         app, spec, storage=storage, queue=conversion_queue, session_factory=session_factory
     )
+    register_fhir(app, spec, queue=fhir_bundle_import_queue, session_factory=session_factory)
     register_evaluation(app, spec, session_factory=session_factory)
     register_evaluation_views(app, spec, session_factory=session_factory)
     register_jobs(app, spec, queue=prelabel_queue, session_factory=session_factory)

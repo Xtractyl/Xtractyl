@@ -8,7 +8,11 @@ from flask_cors import CORS
 from flask_pydantic_spec import FlaskPydanticSpec
 from infrastructure.label_studio.label_studio_client import LabelStudioClient
 from infrastructure.ollama.ollama_client import OllamaClient
-from infrastructure.queue.redis_queue import RedisConversionQueue, RedisPrelabelQueue
+from infrastructure.queue.redis_queue import (
+    RedisConversionQueue,
+    RedisFhirBundleImportQueue,
+    RedisPrelabelQueue,
+)
 from infrastructure.storage.minio_storage import MinioStorage
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -48,6 +52,14 @@ def create_app() -> Flask:
         max_retries=redis_max_retries,
         retry_delay_seconds=redis_retry_delay,
     )
+    fhir_bundle_import_queue = RedisFhirBundleImportQueue(
+        host=redis_host,
+        port=redis_port,
+        db=2,
+        queue_name="fhir_bundle_import_jobs",
+        max_retries=redis_max_retries,
+        retry_delay_seconds=redis_retry_delay,
+    )
     prelabel_queue = RedisPrelabelQueue(
         host=redis_host,
         port=redis_port,
@@ -76,6 +88,7 @@ def create_app() -> Flask:
         ollama_client=ollama_client,
         archive_prefix=archive_prefix,
         conversion_queue=conversion_queue,
+        fhir_bundle_import_queue=fhir_bundle_import_queue,
         prelabel_queue=prelabel_queue,
     )
 
