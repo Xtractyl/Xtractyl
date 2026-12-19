@@ -72,6 +72,23 @@ class FhirImportRepositoryInterface(ABC):
     def get_fhir_import(self, job_id: int): ...
 
     @abstractmethod
+    def create_fhir_file(self, project: str, filename: str, fhir_identifier: str) -> None: ...
+
+    @abstractmethod
+    def set_fhir_import_plan(
+        self,
+        job_id: int,
+        candidates_found: int,
+        sampling_seed: str | None,
+        total_files: int,
+    ) -> None: ...
+
+    @abstractmethod
+    def fail_fhir_import(
+        self, job_id: int, error: str, candidates_found: int | None = None
+    ) -> None: ...
+
+    @abstractmethod
     def delete_project_cascade(self, project: str) -> None: ...
 
     @abstractmethod

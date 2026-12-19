@@ -41,6 +41,33 @@ class FhirImportRepository(FhirImportRepositoryInterface):
     def get_fhir_import(self, job_id: int):
         return self._db.query(FhirImport).filter(FhirImport.id == job_id).first()
 
+    def create_fhir_file(self, project: str, filename: str, fhir_identifier: str) -> None:
+        self._db.add(File(project=project, filename=filename, fhir_identifier=fhir_identifier))
+
+    def set_fhir_import_plan(
+        self,
+        job_id: int,
+        candidates_found: int,
+        sampling_seed: str | None,
+        total_files: int,
+    ) -> None:
+        fhir_import = self.get_fhir_import(job_id)
+        fhir_import.candidates_found = candidates_found
+        fhir_import.sampling_seed = sampling_seed
+        fhir_import.total_files = total_files
+        fhir_import.status = "importing"
+        self._db.flush()
+
+    def fail_fhir_import(
+        self, job_id: int, error: str, candidates_found: int | None = None
+    ) -> None:
+        fhir_import = self.get_fhir_import(job_id)
+        fhir_import.status = "failed"
+        fhir_import.error = error
+        if candidates_found is not None:
+            fhir_import.candidates_found = candidates_found
+        self._db.flush()
+
     def delete_project_cascade(self, project: str) -> None:
         self._db.query(FhirImport).filter(FhirImport.project == project).delete()
         self._db.query(File).filter(File.project == project).delete()
