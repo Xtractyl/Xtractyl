@@ -1,7 +1,7 @@
 # orchestrator/tests/unit/api/routes/test_fhir_route.py
 import pytest
 from app import create_app
-from domain.errors import ExternalServiceError, NotFound
+from domain.errors import ExternalServiceError, InvalidState, NotFound
 
 
 @pytest.fixture
@@ -102,3 +102,48 @@ def test_fhir_status_unknown_job_returns_404(client, monkeypatch):
     res = client.get("/fhir/status/99")
     assert res.status_code == 404
     assert res.get_json()["error"] == "FHIR_IMPORT_NOT_FOUND"
+
+
+# --- fhir/callback/plan ---
+
+PLAN_BODY = {
+    "job_id": 1,
+    "success": True,
+    "candidates_found": 2,
+    "identifiers": ["id-1", "id-2"],
+}
+
+
+def test_fhir_plan_callback_missing_fields_returns_422(client):
+    res = client.post("/fhir/callback/plan", json={})
+    assert res.status_code == 422
+
+
+def test_fhir_plan_callback_contract_violated_returns_500(client, monkeypatch):
+    monkeypatch.setattr(
+        "api.routes.fhir.handle_fhir_plan_callback",
+        lambda cmd, **kwargs: {"wrong_field": "oops"},
+    )
+    res = client.post("/fhir/callback/plan", json=PLAN_BODY)
+    assert res.status_code == 500
+    assert res.get_json()["error"] == "RESPONSE_CONTRACT_VIOLATED"
+
+
+def test_fhir_plan_callback_unknown_job_returns_404(client, monkeypatch):
+    def not_found(cmd, **kwargs):
+        raise NotFound(code="FHIR_IMPORT_NOT_FOUND", message="FHIR import not found.")
+
+    monkeypatch.setattr("api.routes.fhir.handle_fhir_plan_callback", not_found)
+    res = client.post("/fhir/callback/plan", json=PLAN_BODY)
+    assert res.status_code == 404
+    assert res.get_json()["error"] == "FHIR_IMPORT_NOT_FOUND"
+
+
+def test_fhir_plan_callback_import_not_planning_returns_409(client, monkeypatch):
+    def conflict(cmd, **kwargs):
+        raise InvalidState(code="FHIR_IMPORT_NOT_PLANNING", message="Already importing.")
+
+    monkeypatch.setattr("api.routes.fhir.handle_fhir_plan_callback", conflict)
+    res = client.post("/fhir/callback/plan", json=PLAN_BODY)
+    assert res.status_code == 409
+    assert res.get_json()["error"] == "FHIR_IMPORT_NOT_PLANNING"
