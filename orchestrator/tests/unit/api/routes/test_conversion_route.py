@@ -189,15 +189,15 @@ def test_conversion_callback_contract_violated_returns_500(client, monkeypatch):
     assert data["error"] == "RESPONSE_CONTRACT_VIOLATED"
 
 
-def test_conversion_callback_returns_200(client, monkeypatch):
+@pytest.mark.parametrize("should_continue", [True, False])
+def test_conversion_callback_returns_continue_to_the_worker(client, monkeypatch, should_continue):
     monkeypatch.setattr(
         "api.routes.conversion.handle_conversion_callback",
-        lambda cmd, **kwargs: {"status": "ok"},
+        lambda cmd, **kwargs: {"status": "ok", "continue": should_continue},
     )
     res = client.post(
         "/conversion/callback",
         json={"job_id": 1, "filename": "a.pdf", "html_key": "k", "success": True},
     )
     assert res.status_code == 200
-    data = res.get_json()
-    assert data["status"] == "ok"
+    assert res.get_json() == {"status": "ok", "continue": should_continue}
