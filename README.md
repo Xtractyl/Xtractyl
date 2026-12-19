@@ -83,9 +83,9 @@ Xtractyl is built around this insight. The pipeline follows a deliberate cycle:
 1. **Build a ground truth** — human-validated annotations on a representative subset define what correct extraction looks like. In cases with a unique correct answer this ground truth set can be reused. For cases with no unique correct answer within the input document: review and correct a specific run's own raw LLM predictions within Label Studio (accept correct extractions when they answer the question to a sufficient degree, fix only the incorrect ones). This ground truth is anchored to that run's predictions and therefore slightly skewed; it cannot be reused to evaluate other runs, since there is no single correct answer and reruns don't need to be worded identically to be correct. But it allows for evaluating model for tasks that can be answered correctly using different passages.
 2. **Optimize systematically** — system prompt, question formulation, and model selection are evaluated against the ground truth using precision, recall, specificity, NPV (each with a confidence interval), and latency metrics
 3. **Scale to the full dataset** — the optimized configuration runs on the complete document collection with human-in-the-loop review to evaluate performance on a broader data set
-4. **Host and monitor [not added yet]** — a validated configuration (model, system prompt, questions/labels, exact model hash) is promoted to a locked, versioned extraction endpoint with its validation results attached for provenance; automated reruns track drift over time and can withdraw a version if metrics fall below the established baseline
+4. **Host and monitor [Phase 4, planned]** — a validated configuration (model, system prompt, questions/labels, exact model hash) is promoted to a locked, versioned extraction endpoint with its validation results attached for provenance; automated reruns track drift over time and can withdraw a version if metrics fall below the established baseline
 5. **Evaluate and iterate** — metrics and drift monitoring ensure that performance is maintained over time and across document types (can currently be done manually but will be automated in future)
-6. **Connect with FHIR [not added yet]**
+6. **Connect with FHIR [Phase 3, in progress]**
 This approach is designed for environments where data privacy is non-negotiable, ground truth matters, and black-box outputs are not acceptable — healthcare, life sciences, and other regulated domains.
 
 
@@ -94,9 +94,22 @@ This approach is designed for environments where data privacy is non-negotiable,
 
 ## Architecture Overview
 
+**Legend:** green = implemented (Phases 1 and 2). Blue box = Phase 3b, in progress (green nodes inside already exist). Amber = Phase 4, planned. The PDF upload in the first row and the FHIR import are two alternative ways to get documents into a project.
+
 
 ```mermaid
 flowchart TD
+
+%% ====== FHIR IMPORT (Phase 3b, in progress; alternative to the PDF upload in row 1) ======
+subgraph ZF[" "]
+direction LR
+ AF[Frontend - FHIR Import] --> BF[Orchestrator] --> CF[Job Queue] --> DF[Worker FHIR] --> EF[FHIR server]
+ DF --> BF
+ DF --> GF[MinIO]
+end
+
+T --> ZF
+ZF --> ZA2
 
 %% ====== TOP NODE ======
 T[Frontend]
@@ -181,7 +194,24 @@ end
 
 ZA7 --> ZA8
 
+%% ====== ROW 9 - DEPLOY (Phase 4a, planned) ======
+subgraph ZA9[" "]
+direction LR
+ A9[Frontend - Deploy Model] --> B9[Orchestrator] --> C9[Postgres - hosted configurations] --> R9[Provisioning - model by digest]
+end
 
+ZA8 --> ZA9
+
+%% ====== ROW 10 - USE (Phase 4b, planned) ======
+subgraph ZA10[" "]
+direction LR
+ A10[Frontend - FHIR viewer] --> B10[Runtime service]
+ B10 --> E10[Hosting Ollama]
+end
+
+C9 --> B10
+R9 --> E10
+EF --> B10
 
 
 %% ====== STYLING ======
@@ -193,14 +223,13 @@ style ZA5 fill:#A7F3D0,stroke:#88a,stroke-width:1px;
 style ZA6 fill:#A7F3D0,stroke:#88a,stroke-width:1px;
 style ZA7 fill:#A7F3D0,stroke:#88a,stroke-width:1px;
 style ZA8 fill:#A7F3D0,stroke:#88a,stroke-width:1px;
-  ```
 
- **Note:** File upload bypasses the Orchestrator by design — PDFs go 
- directly from the frontend to MinIO via presigned URLs, keeping large 
- binary transfers off the API server. Conversion itself is still fully 
- pipeline-aware: the Orchestrator creates the job record and presigned 
- URLs, triggers the actual conversion via the job queue, and Worker 
- Conversion (not the frontend) calls Docling and writes results back to MinIO.
+classDef built fill:#A7F3D0,stroke:#047857,stroke-width:1px;
+style ZF fill:#BFDBFE,stroke:#3B82F6,stroke-width:1px;
+class BF,CF,EF built;
+style ZA9 fill:#FDE68A,stroke:#B45309,stroke-width:1px;
+style ZA10 fill:#FDE68A,stroke:#B45309,stroke-width:1px;
+  ```
 
 ---
 
@@ -220,8 +249,8 @@ style ZA8 fill:#A7F3D0,stroke:#88a,stroke-width:1px;
 ---
 
 ## Planned Features
-- Broaden scope from pure PDF ingestion to FHIR ingestion
-- Host validated model configurations as an external extraction API, with automated reruns and rollback on metric drift
+- Broaden scope from pure PDF ingestion to FHIR ingestion (Phase 3, in progress)
+- Host validated model configurations as an external extraction API, with automated reruns and rollback on metric drift (Phase 4, planned; see [Planned workflow](#planned-workflow-validation-to-hosting))
 
 
 
@@ -241,15 +270,79 @@ Current limitation: the pipeline has been validated on structurally simple PDFs.
 
 An e2e review with refactoring and addition of missing tests is underway.
 
-### Phase 3 – FHIR integration (starting)
+### Phase 3 – FHIR integration (in progress)
 
-While currently the pipeline supports only PDF data, in future it will be possible to import FHIR data and evaluate a model on FHIR-input extraction-based-question-answering as well. So far a FHIR container (HAPI server) and a FHIR seed container have been added. A basic synthetic test data set is committed in the repo (patient transactions, bundles of type document, DocumentReference transactions and their PDFs), so no data generation is needed: on `docker compose up` the seed container loads it into the HAPI server if the server is empty. The data is generated on demand with Synthea via `make` targets, see `docs/fhir-test-server.md`. The workflow to ingest the FHIR data will be added soon; the workflow already established for PDFs will be adapted to serve this data likewise.
+Goal: import FHIR data into the validation pipeline and evaluate a model on FHIR-input extraction-based question answering, with the same workflow already established for PDFs.
 
-- **Local FHIR test server** See `docs/fhir-test-server.md`.
+**3a – Local FHIR test server (completed)**
+
+- [x] HAPI server and a seed container that loads the committed synthetic data (patient transactions, document bundles, `DocumentReference` transactions and their PDFs). See `docs/fhir-test-server.md`.
+
+**3b – FHIR import into the validation pipeline (in progress)**
+
+- [x] Orchestrator: start endpoint (`POST /fhir/import/bundles`), status endpoint (`GET /fhir/status/<job_id>`), plan callback (`POST /fhir/callback/plan`), import table, queue push, unit tests
+- [ ] Worker that plans the import and fetches the documents from FHIR
+- [ ] Callbacks per file with continue response, endpoint to cancel an import
+- [ ] Storage of the fetched documents in MinIO
+- [ ] Assembly of one HTML document from the bundle's `Composition` (for the ground truth and the viewer) and extraction of the text for the model from it (header and section narratives, no conversion needed); shared code, also used by hosting in Phase 4
+- [ ] Frontend page for the import
+- [ ] Store the rule that selects the documents (resource type, filters) with the import, so that hosting can later apply the same rule
+- [ ] Later: import of PDFs referenced by `DocumentReference` (needs the Docling conversion)
 
 ### Phase 4 – Model Hosting (planned)
 
-Once a configuration is validated, promote it to a locked, versioned extraction endpoint with its validation results attached, and re-evaluate it on a recurring basis to catch drift.
+Goal: a validated configuration is hosted, so that a user can ask a validated question to the FHIR data of one patient and receives the answer highlighted in the source document, together with the configuration version and the validation results behind it. Nothing of Phase 4 is implemented yet. The full planned workflow is described under [Planned workflow](#planned-workflow-validation-to-hosting).
+
+**4a – Deploy (control plane)**
+
+- A hosted configuration is one validated question (model, system prompt, question, label, parameters) evaluated against an external ground truth. Iterating with several questions per project stays possible, the final project has exactly one question.
+- Table of hosted configurations in the Xtractyl database: one immutable row per configuration (exact model digest, inference stack, the FHIR selection rule, reference to the evaluation), status `provisioning` -> `ready`.
+- Orchestrator endpoints: list the single-question projects with an evaluation that are not hosted yet (with metrics), and deploy one of them.
+- Separate Ollama container for hosting with the exact model digest, never shared with the evaluation Ollama.
+
+**4b – Runtime service and minimal FHIR viewer**
+
+- Stateless runtime service, scaled horizontally together with its Ollama: reads the configuration, fetches the document of one patient from FHIR, asks the model with the same text as in the validation, checks whether the answer occurs in the document text and answers synchronously.
+- Minimal FHIR viewer in the frontend: patient list, choice of a validated question, rendering of the document with highlighted answers and jumping between multiple matches.
+
+**4c – Operations**
+
+- Authentication and authorization before anything is reachable from outside, TLS, production servers, secrets, resource limits, backups, monitoring
+- Audit trail (request ID per call and one common place where each request ends are planned from the start)
+
+**4d – Automation**
+
+- Rules for releasing a configuration and for suspending it, based on the confidence intervals of new measurements and not on fixed point thresholds
+- Drift monitoring with regularly annotated samples of new documents, feedback from the viewer as raw material for them
+- If load requires it: an inference engine with higher throughput (e.g. vLLM), which must then also be integrated into the validation, because the final validation has to run on the stack that is hosted
+ 
+---
+
+## Planned workflow: validation to hosting
+
+The complete intended workflow. Each step names its phase; steps of Phase 3b and Phase 4 are not finished yet, see [Current Status & Roadmap](#current-status--roadmap).
+
+1. **Get documents** — upload PDFs (Phase 1, implemented) or import a sample of FHIR document bundles by date range (Phase 3b, in progress).
+2. **Iterate** — create projects with one or several questions, pre-label with a model, review in Label Studio, compare models, prompts and questions (Phase 1, implemented). An external ground truth can be pre-labelled with a different model than the one under test, which speeds up its creation without anchoring the reviewers on the model under test.
+3. **Final validation** — create a project with exactly one question and evaluate it against an external ground truth (Phase 1, implemented). 
+4. **Deploy** — pick such a project in the frontend. The orchestrator writes an immutable row to the table of hosted configurations, and the model with the exact digest is provided to the hosting Ollama (Phase 4a).
+5. **Use** — in a minimal FHIR viewer the user picks a patient and a validated question. The runtime service fetches the document with the stored selection rule, asks the model and returns the document and the answer, which the viewer highlights; only answers that are found in the text are used (Phase 4b).
+6. **Operate** — authentication and authorization, TLS, audit trail, production servers (Phase 4c).
+7. **Monitor and iterate** — new documents are annotated regularly and evaluated with the same configuration (drift), configurations are released or suspended by rules, feedback from the viewer feeds the annotation (Phase 4d).
+
+### Request in the viewer (Phase 4b)
+
+1. The viewer lists the patients and the `ready` configurations with their metrics, both via the runtime service.
+2. The user picks a patient and a question. The viewer sends the configuration ID and the patient only; prompt, model and parameters are never taken from the client.
+3. The runtime service loads the configuration, applies the stored selection rule to this patient, extracts the text exactly as in the validation and asks the model.
+4. It answers synchronously with the document, the answer, whether the answer occurs in the document text, the FHIR `versionId` and the configuration version. "Not in the text" is an explicit state, and an answer that cannot be found in the text is not offered as a result.
+5. The viewer renders the document in a sandboxed iframe, highlights all occurrences of the answer and jumps between them.
+ 
+
+### What has to be identical between validation and hosting
+
+The metrics evaluate the answer of the model, so the model has to receive the same input in hosting as in the validation: the same text (assembly and text extraction from the bundle are shared code), the same model digest, prompt and parameters (no prefix caching across requests, as its effect on the results cannot be ruled out). The search of the answer in the document only helps to find it and is not part of what is validated. Identical hardware is not required, the validation is statistical.
+
 
 ---
 
