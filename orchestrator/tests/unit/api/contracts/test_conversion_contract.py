@@ -3,6 +3,7 @@ import pytest
 from api.contracts.conversion import (
     CancelConversionRequest,
     ConversionCallbackRequest,
+    ConversionCallbackResponse,
     ConvertRequest,
     DiscardConversionRequest,
     PrepareConversionRequest,
@@ -98,3 +99,14 @@ def test_callback_required_fields_are_required(field):
 
     with pytest.raises(ValidationError):
         ConversionCallbackRequest.model_validate(payload)
+
+
+def test_callback_response_is_serialized_with_continue_key():
+    response = ConversionCallbackResponse.model_validate({"status": "ok", "continue": False})
+
+    assert response.model_dump(by_alias=True) == {"status": "ok", "continue": False}
+
+
+def test_callback_response_requires_continue():
+    with pytest.raises(ValidationError):
+        ConversionCallbackResponse.model_validate({"status": "ok"})

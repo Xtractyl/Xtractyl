@@ -48,3 +48,36 @@ class FhirImportStatusCommand(BaseModel):
             raise ValidationFailed(
                 code="INVALID_COMMAND", message="Invalid command payload.", details=e.errors()
             )
+
+
+class FhirPlanCallbackCommand(BaseModel):
+    job_id: int
+    success: bool
+    error: str | None = None
+    candidates_found: int | None = None
+    sampling_seed: str | None = None
+    identifiers: list[str]
+
+    @classmethod
+    def from_contract(
+        cls,
+        job_id: int,
+        success: bool,
+        error: str | None,
+        candidates_found: int | None,
+        sampling_seed: str | None,
+        identifiers: list[str],
+    ):
+        try:
+            return cls(
+                job_id=job_id,
+                success=success,
+                error=error,
+                candidates_found=candidates_found,
+                sampling_seed=sampling_seed,
+                identifiers=identifiers,
+            )
+        except ValidationError as e:
+            raise ValidationFailed(
+                code="INVALID_COMMAND", message="Invalid command payload.", details=e.errors()
+            )

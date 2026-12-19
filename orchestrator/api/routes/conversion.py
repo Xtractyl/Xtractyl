@@ -82,7 +82,7 @@ def register(app, spec, storage, queue, session_factory):
                 message="Internal response did not match expected schema.",
                 meta={"details": e.errors()},
             )
-        return jsonify(validated.model_dump()), 200
+        return jsonify(validated.model_dump(by_alias=True)), 200
 
     @app.route("/conversion/convert", methods=["POST"])
     @spec.validate(
@@ -276,4 +276,4 @@ def register(app, spec, storage, queue, session_factory):
                 message="Internal response did not match expected schema.",
                 meta={"details": e.errors()},
             )
-        return jsonify(validated.model_dump()), 200
+        return jsonify(validated.model_dump(by_alias=True)), 200

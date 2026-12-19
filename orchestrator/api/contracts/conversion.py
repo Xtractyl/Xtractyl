@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from typing import List, Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class PrepareConversionRequest(BaseModel):
@@ -94,3 +94,4 @@ class ConversionCallbackRequest(BaseModel):
 
 class ConversionCallbackResponse(BaseModel):
     status: str
+    continue_: bool = Field(alias="continue")

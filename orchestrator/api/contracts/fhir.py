@@ -42,6 +42,41 @@ class FhirBundleImportResponse(BaseModel):
     status: str
 
 
+class FhirPlanCallbackRequest(BaseModel):
+    job_id: int
+    success: bool
+    error: Optional[str] = None
+    candidates_found: Optional[int] = Field(None, ge=0)
+    sampling_seed: Optional[str] = None
+    identifiers: list[str] = Field(default_factory=list)
+
+    @field_validator("identifiers")
+    @classmethod
+    def validate_identifiers(cls, v: list[str]) -> list[str]:
+        if any(identifier == "" for identifier in v):
+            raise ValueError("identifiers must not contain an empty identifier")
+        with_slash = [identifier for identifier in v if "/" in identifier]
+        if with_slash:
+            raise ValueError(f"identifiers must not contain '/': {', '.join(with_slash)}")
+        if len(set(v)) != len(v):
+            raise ValueError("identifiers must be unique")
+        return v
+
+    @model_validator(mode="after")
+    def validate_successful_plan(self):
+        if self.success:
+            if self.candidates_found is None:
+                raise ValueError("candidates_found is required if success is true")
+            if len(self.identifiers) > self.candidates_found:
+                raise ValueError("identifiers must not outnumber candidates_found")
+        return self
+
+
+class FhirPlanCallbackResponse(BaseModel):
+    status: str
+    continue_: bool = Field(alias="continue")
+
+
 class FhirImportStatusResponse(BaseModel):
     job_id: int
     status: str

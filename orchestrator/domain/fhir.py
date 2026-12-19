@@ -3,8 +3,12 @@
 from infrastructure.interfaces.queue import FhirBundleImportQueueInterface
 from infrastructure.interfaces.repository import FhirImportRepositoryInterface
 
-from domain.errors import AlreadyExists, ExternalServiceError, NotFound
-from domain.models.fhir import FhirImportStatusCommand, StartFhirBundleImportCommand
+from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
+from domain.models.fhir import (
+    FhirImportStatusCommand,
+    FhirPlanCallbackCommand,
+    StartFhirBundleImportCommand,
+)
 
 SOURCE_FHIR_HTML = "fhir_html"
 
@@ -59,3 +63,61 @@ def get_fhir_import_status(
         "candidates_found": fhir_import.candidates_found,
         "error": fhir_import.error,
     }
+
+
+def handle_fhir_plan_callback(
+    cmd: FhirPlanCallbackCommand, repo: FhirImportRepositoryInterface
+) -> dict:
+    """Takes the worker's plan (how many bundles exist and which of them are sampled).
+
+    The orchestrator decides whether the import is feasible, the worker only reports. A
+    plan that is not feasible fails the whole import, nothing is imported partially.
+    """
+    fhir_import = repo.get_fhir_import(cmd.job_id)
+    if not fhir_import:
+        raise NotFound(code="FHIR_IMPORT_NOT_FOUND", message="FHIR import not found.")
+    if fhir_import.status in ("cancelled", "failed"):
+        return {"status": "ok", "continue": False}
+    if fhir_import.status != "planning":
+        raise InvalidState(
+            code="FHIR_IMPORT_NOT_PLANNING",
+            message=f"Import is already in state '{fhir_import.status}'.",
+        )
+
+    if not cmd.success:
+        repo.fail_fhir_import(fhir_import.id, error=cmd.error or "planning failed")
+        return {"status": "ok", "continue": False}
+
+    found = cmd.candidates_found
+    if found < fhir_import.min_sample_size:
+        repo.fail_fhir_import(
+            fhir_import.id,
+            error=f"found {found} candidates, minimum {fhir_import.min_sample_size} required",
+            candidates_found=found,
+        )
+        return {"status": "ok", "continue": False}
+
+    expected = min(found, fhir_import.max_sample_size)
+    sampled = found > expected
+    plan_error = None
+    if len(cmd.identifiers) != expected:
+        plan_error = f"planned {len(cmd.identifiers)} bundles, expected {expected}"
+    elif sampled and not cmd.sampling_seed:
+        plan_error = "sampling seed is missing although candidates were sampled"
+    if plan_error:
+        repo.fail_fhir_import(fhir_import.id, error=plan_error, candidates_found=found)
+        return {"status": "ok", "continue": False}
+
+    for identifier in cmd.identifiers:
+        repo.create_fhir_file(
+            project=fhir_import.project,
+            filename=f"{identifier}.html",
+            fhir_identifier=identifier,
+        )
+    repo.set_fhir_import_plan(
+        fhir_import.id,
+        candidates_found=found,
+        sampling_seed=cmd.sampling_seed if sampled else None,
+        total_files=len(cmd.identifiers),
+    )
+    return {"status": "ok", "continue": True}

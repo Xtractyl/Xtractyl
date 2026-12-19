@@ -1,8 +1,16 @@
 # orchestrator/api/routes/fhir.py
 
 from domain.errors import InternalError, ValidationFailed
-from domain.fhir import get_fhir_import_status, start_fhir_bundle_import
-from domain.models.fhir import FhirImportStatusCommand, StartFhirBundleImportCommand
+from domain.fhir import (
+    get_fhir_import_status,
+    handle_fhir_plan_callback,
+    start_fhir_bundle_import,
+)
+from domain.models.fhir import (
+    FhirImportStatusCommand,
+    FhirPlanCallbackCommand,
+    StartFhirBundleImportCommand,
+)
 from flask import jsonify, request
 from flask_pydantic_spec import Request, Response
 from infrastructure.repository.fhir_import_repository import FhirImportRepository
@@ -13,6 +21,8 @@ from api.contracts.fhir import (
     FhirBundleImportRequest,
     FhirBundleImportResponse,
     FhirImportStatusResponse,
+    FhirPlanCallbackRequest,
+    FhirPlanCallbackResponse,
 )
 
 
@@ -89,3 +99,52 @@ def register(app, spec, queue, session_factory):
                 meta={"details": e.errors()},
             )
         return jsonify(validated.model_dump()), 200
+
+    @app.route("/fhir/callback/plan", methods=["POST"])
+    @spec.validate(
+        body=Request(FhirPlanCallbackRequest),
+        resp=Response(
+            HTTP_200=FhirPlanCallbackResponse,
+            HTTP_404=ErrorResponse,
+            HTTP_409=ErrorResponse,
+            HTTP_422=ErrorResponse,
+            HTTP_500=ErrorResponse,
+        ),
+        tags=["fhir"],
+    )
+    def fhir_plan_callback():
+        try:
+            contract = FhirPlanCallbackRequest.model_validate(request.get_json(silent=True) or {})
+        except ValidationError as e:
+            raise ValidationFailed(
+                code="VALIDATION_FAILED",
+                message="Invalid request payload.",
+                details=e.errors(),
+            )
+        cmd = FhirPlanCallbackCommand.from_contract(
+            job_id=contract.job_id,
+            success=contract.success,
+            error=contract.error,
+            candidates_found=contract.candidates_found,
+            sampling_seed=contract.sampling_seed,
+            identifiers=contract.identifiers,
+        )
+        db = session_factory()
+        try:
+            repo = FhirImportRepository(db)
+            result = handle_fhir_plan_callback(cmd, repo=repo)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+        try:
+            validated = FhirPlanCallbackResponse.model_validate(result)
+        except ValidationError as e:
+            raise InternalError(
+                code="RESPONSE_CONTRACT_VIOLATED",
+                message="Internal response did not match expected schema.",
+                meta={"details": e.errors()},
+            )
+        return jsonify(validated.model_dump(by_alias=True)), 200

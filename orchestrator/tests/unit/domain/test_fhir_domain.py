@@ -3,9 +3,17 @@ from datetime import date
 
 import pytest
 from db.models import FhirImport
-from domain.errors import AlreadyExists, ExternalServiceError, NotFound
-from domain.fhir import get_fhir_import_status, start_fhir_bundle_import
-from domain.models.fhir import FhirImportStatusCommand, StartFhirBundleImportCommand
+from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
+from domain.fhir import (
+    get_fhir_import_status,
+    handle_fhir_plan_callback,
+    start_fhir_bundle_import,
+)
+from domain.models.fhir import (
+    FhirImportStatusCommand,
+    FhirPlanCallbackCommand,
+    StartFhirBundleImportCommand,
+)
 
 from tests.unit.fakes.fhir_import_repository import FakeFhirImportRepo
 from tests.unit.fakes.queue import FakeFhirBundleImportQueue
@@ -130,5 +138,186 @@ def test_status_unknown_job_raises_not_found():
 
     with pytest.raises(NotFound) as exc:
         get_fhir_import_status(FhirImportStatusCommand(job_id=99), repo=repo)
+
+    assert exc.value.code == "FHIR_IMPORT_NOT_FOUND"
+
+
+# --- plan callback ---
+
+
+def make_import(repo, min_sample_size=1, max_sample_size=5):
+    return repo.create_fhir_import(
+        "my_project", date(2017, 9, 1), date(2017, 9, 30), max_sample_size, min_sample_size
+    )
+
+
+def make_plan(job_id, **overrides):
+    values = {
+        "job_id": job_id,
+        "success": True,
+        "candidates_found": 2,
+        "sampling_seed": None,
+        "identifiers": ["id-1", "id-2"],
+    }
+    values.update(overrides)
+    return FhirPlanCallbackCommand(**values)
+
+
+def test_plan_full_survey_creates_files_and_starts_importing():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo, min_sample_size=1, max_sample_size=5)
+
+    result = handle_fhir_plan_callback(make_plan(job_id, sampling_seed="42"), repo=repo)
+
+    assert result == {"status": "ok", "continue": True}
+    row = repo.fhir_imports[job_id]
+    assert row.status == "importing"
+    assert row.total_files == 2
+    assert row.candidates_found == 2
+    assert row.sampling_seed is None
+    assert repo.files == [
+        {"project": "my_project", "filename": "id-1.html", "fhir_identifier": "id-1"},
+        {"project": "my_project", "filename": "id-2.html", "fhir_identifier": "id-2"},
+    ]
+
+
+def test_plan_sampled_import_keeps_the_seed():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo, max_sample_size=1)
+
+    result = handle_fhir_plan_callback(
+        make_plan(job_id, candidates_found=2, sampling_seed="42", identifiers=["id-1"]),
+        repo=repo,
+    )
+
+    assert result == {"status": "ok", "continue": True}
+    row = repo.fhir_imports[job_id]
+    assert row.status == "importing"
+    assert row.total_files == 1
+    assert row.candidates_found == 2
+    assert row.sampling_seed == "42"
+    assert [f["fhir_identifier"] for f in repo.files] == ["id-1"]
+
+
+def test_plan_below_minimum_fails_the_import_without_creating_files():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo, min_sample_size=3)
+
+    result = handle_fhir_plan_callback(make_plan(job_id), repo=repo)
+
+    assert result == {"status": "ok", "continue": False}
+    row = repo.fhir_imports[job_id]
+    assert row.status == "failed"
+    assert row.error == "found 2 candidates, minimum 3 required"
+    assert row.candidates_found == 2
+    assert repo.files == []
+
+
+def test_plan_without_any_candidate_fails_the_import():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo)
+
+    result = handle_fhir_plan_callback(
+        make_plan(job_id, candidates_found=0, identifiers=[]), repo=repo
+    )
+
+    assert result == {"status": "ok", "continue": False}
+    assert repo.fhir_imports[job_id].status == "failed"
+    assert repo.fhir_imports[job_id].error == "found 0 candidates, minimum 1 required"
+
+
+def test_plan_reported_failure_fails_the_import_with_the_workers_error():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo)
+
+    result = handle_fhir_plan_callback(
+        make_plan(
+            job_id, success=False, error="HAPI unreachable", candidates_found=None, identifiers=[]
+        ),
+        repo=repo,
+    )
+
+    assert result == {"status": "ok", "continue": False}
+    row = repo.fhir_imports[job_id]
+    assert row.status == "failed"
+    assert row.error == "HAPI unreachable"
+    assert repo.files == []
+
+
+def test_plan_reported_failure_without_message_gets_a_default_error():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo)
+
+    handle_fhir_plan_callback(
+        make_plan(job_id, success=False, candidates_found=None, identifiers=[]), repo=repo
+    )
+
+    assert repo.fhir_imports[job_id].error == "planning failed"
+
+
+def test_plan_with_wrong_number_of_identifiers_fails_the_import():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo, max_sample_size=2)
+
+    result = handle_fhir_plan_callback(
+        make_plan(job_id, candidates_found=5, sampling_seed="42", identifiers=["id-1"]),
+        repo=repo,
+    )
+
+    assert result == {"status": "ok", "continue": False}
+    row = repo.fhir_imports[job_id]
+    assert row.status == "failed"
+    assert row.error == "planned 1 bundles, expected 2"
+    assert row.candidates_found == 5
+    assert repo.files == []
+
+
+def test_plan_sampled_without_seed_fails_the_import():
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo, max_sample_size=1)
+
+    result = handle_fhir_plan_callback(
+        make_plan(job_id, candidates_found=2, sampling_seed=None, identifiers=["id-1"]),
+        repo=repo,
+    )
+
+    assert result == {"status": "ok", "continue": False}
+    assert repo.fhir_imports[job_id].status == "failed"
+    assert "seed" in repo.fhir_imports[job_id].error
+    assert repo.files == []
+
+
+@pytest.mark.parametrize("status", ["cancelled", "failed"])
+def test_plan_for_finished_import_changes_nothing_and_stops_the_worker(status):
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo)
+    repo.fhir_imports[job_id].status = status
+
+    result = handle_fhir_plan_callback(make_plan(job_id), repo=repo)
+
+    assert result == {"status": "ok", "continue": False}
+    assert repo.fhir_imports[job_id].status == status
+    assert repo.fhir_imports[job_id].total_files is None
+    assert repo.files == []
+
+
+@pytest.mark.parametrize("status", ["importing", "done"])
+def test_plan_twice_is_rejected(status):
+    repo = FakeFhirImportRepo()
+    job_id = make_import(repo)
+    repo.fhir_imports[job_id].status = status
+
+    with pytest.raises(InvalidState) as exc:
+        handle_fhir_plan_callback(make_plan(job_id), repo=repo)
+
+    assert exc.value.code == "FHIR_IMPORT_NOT_PLANNING"
+    assert repo.files == []
+
+
+def test_plan_unknown_job_raises_not_found():
+    repo = FakeFhirImportRepo()
+
+    with pytest.raises(NotFound) as exc:
+        handle_fhir_plan_callback(make_plan(99), repo=repo)
 
     assert exc.value.code == "FHIR_IMPORT_NOT_FOUND"

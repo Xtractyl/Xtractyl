@@ -2,7 +2,11 @@
 from datetime import date
 
 import pytest
-from api.contracts.fhir import FhirBundleImportRequest
+from api.contracts.fhir import (
+    FhirBundleImportRequest,
+    FhirPlanCallbackRequest,
+    FhirPlanCallbackResponse,
+)
 from pydantic import ValidationError
 
 
@@ -92,3 +96,78 @@ def test_project_name_is_trimmed():
     req = FhirBundleImportRequest.model_validate(valid_payload(project="  my_project  "))
 
     assert req.project == "my_project"
+
+
+# --- FhirPlanCallbackRequest ---
+
+
+def valid_plan(**overrides):
+    payload = {
+        "job_id": 1,
+        "success": True,
+        "candidates_found": 3,
+        "sampling_seed": "42",
+        "identifiers": ["id-1", "id-2"],
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_plan_valid_request_is_accepted():
+    req = FhirPlanCallbackRequest.model_validate(valid_plan())
+
+    assert req.candidates_found == 3
+    assert req.identifiers == ["id-1", "id-2"]
+
+
+def test_plan_failure_report_needs_no_plan_data():
+    req = FhirPlanCallbackRequest.model_validate(
+        {"job_id": 1, "success": False, "error": "HAPI unreachable"}
+    )
+
+    assert req.candidates_found is None
+    assert req.sampling_seed is None
+    assert req.identifiers == []
+
+
+@pytest.mark.parametrize("field", ["job_id", "success"])
+def test_plan_required_fields_are_required(field):
+    payload = valid_plan()
+    del payload[field]
+
+    with pytest.raises(ValidationError):
+        FhirPlanCallbackRequest.model_validate(payload)
+
+
+def test_plan_successful_plan_requires_candidates_found():
+    payload = valid_plan()
+    del payload["candidates_found"]
+
+    with pytest.raises(ValidationError):
+        FhirPlanCallbackRequest.model_validate(payload)
+
+
+def test_plan_negative_candidates_found_is_rejected():
+    with pytest.raises(ValidationError):
+        FhirPlanCallbackRequest.model_validate(valid_plan(candidates_found=-1, identifiers=[]))
+
+
+def test_plan_more_identifiers_than_candidates_is_rejected():
+    with pytest.raises(ValidationError):
+        FhirPlanCallbackRequest.model_validate(valid_plan(candidates_found=1))
+
+
+@pytest.mark.parametrize(
+    "identifiers",
+    [[""], ["dir/id"], ["id-1", "id-1"]],
+    ids=["empty_identifier", "slash_in_identifier", "duplicate_identifiers"],
+)
+def test_plan_invalid_identifiers_are_rejected(identifiers):
+    with pytest.raises(ValidationError):
+        FhirPlanCallbackRequest.model_validate(valid_plan(identifiers=identifiers))
+
+
+def test_plan_response_is_serialized_with_continue_key():
+    response = FhirPlanCallbackResponse.model_validate({"status": "ok", "continue": False})
+
+    assert response.model_dump(by_alias=True) == {"status": "ok", "continue": False}
