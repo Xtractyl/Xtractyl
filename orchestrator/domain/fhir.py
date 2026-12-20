@@ -2,6 +2,7 @@
 
 from infrastructure.interfaces.queue import FhirBundleImportQueueInterface
 from infrastructure.interfaces.repository import FhirImportRepositoryInterface
+from infrastructure.interfaces.storage import StorageInterface
 
 from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
 from domain.models.fhir import (
@@ -141,7 +142,11 @@ def cancel_fhir_import(cmd: CancelFhirImportCommand, repo: FhirImportRepositoryI
     return {"job_id": fhir_import.id, "status": "cancelled"}
 
 
-def discard_fhir_import(cmd: DiscardFhirImportCommand, repo: FhirImportRepositoryInterface) -> dict:
+def discard_fhir_import(
+    cmd: DiscardFhirImportCommand,
+    repo: FhirImportRepositoryInterface,
+    storage: StorageInterface,
+) -> dict:
     fhir_import = repo.get_fhir_import(cmd.job_id)
     if not fhir_import:
         return {"status": "already_gone"}
@@ -153,5 +158,8 @@ def discard_fhir_import(cmd: DiscardFhirImportCommand, repo: FhirImportRepositor
                 "only a 'failed' or 'cancelled' import can be discarded."
             ),
         )
-    repo.delete_project_cascade(fhir_import.project)
+    project = fhir_import.project
+    repo.delete_project_cascade(project)
+    repo.commit()
+    storage.delete_prefix(project)
     return {"status": "discarded"}

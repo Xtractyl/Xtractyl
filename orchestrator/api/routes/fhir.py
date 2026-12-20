@@ -34,7 +34,7 @@ from api.contracts.fhir import (
 )
 
 
-def register(app, spec, queue, session_factory):
+def register(app, spec, storage, queue, session_factory):
     @app.route("/fhir/import/bundles", methods=["POST"])
     @spec.validate(
         body=Request(FhirBundleImportRequest),
@@ -223,7 +223,7 @@ def register(app, spec, queue, session_factory):
         db = session_factory()
         try:
             repo = FhirImportRepository(db)
-            result = discard_fhir_import(cmd, repo=repo)
+            result = discard_fhir_import(cmd, repo=repo, storage=storage)
             db.commit()
         except Exception:
             db.rollback()
