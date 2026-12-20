@@ -89,6 +89,9 @@ class FhirImportRepositoryInterface(ABC):
     ) -> None: ...
 
     @abstractmethod
+    def cancel_fhir_import(self, job_id: int) -> None: ...
+
+    @abstractmethod
     def delete_project_cascade(self, project: str) -> None: ...
 
     @abstractmethod

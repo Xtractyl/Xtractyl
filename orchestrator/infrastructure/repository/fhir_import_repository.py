@@ -68,6 +68,11 @@ class FhirImportRepository(FhirImportRepositoryInterface):
             fhir_import.candidates_found = candidates_found
         self._db.flush()
 
+    def cancel_fhir_import(self, job_id: int) -> None:
+        fhir_import = self.get_fhir_import(job_id)
+        fhir_import.status = "cancelled"
+        self._db.flush()
+
     def delete_project_cascade(self, project: str) -> None:
         self._db.query(FhirImport).filter(FhirImport.project == project).delete()
         self._db.query(File).filter(File.project == project).delete()

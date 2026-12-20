@@ -27,7 +27,9 @@ def register_routes(
     register_conversion(
         app, spec, storage=storage, queue=conversion_queue, session_factory=session_factory
     )
-    register_fhir(app, spec, queue=fhir_bundle_import_queue, session_factory=session_factory)
+    register_fhir(
+        app, spec, storage=storage, queue=fhir_bundle_import_queue, session_factory=session_factory
+    )
     register_evaluation(app, spec, session_factory=session_factory)
     register_evaluation_views(app, spec, session_factory=session_factory)
     register_jobs(app, spec, queue=prelabel_queue, session_factory=session_factory)

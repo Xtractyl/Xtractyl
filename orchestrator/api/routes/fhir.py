@@ -2,11 +2,15 @@
 
 from domain.errors import InternalError, ValidationFailed
 from domain.fhir import (
+    cancel_fhir_import,
+    discard_fhir_import,
     get_fhir_import_status,
     handle_fhir_plan_callback,
     start_fhir_bundle_import,
 )
 from domain.models.fhir import (
+    CancelFhirImportCommand,
+    DiscardFhirImportCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
     StartFhirBundleImportCommand,
@@ -18,6 +22,10 @@ from pydantic import ValidationError
 
 from api.contracts.errors import ErrorResponse
 from api.contracts.fhir import (
+    CancelFhirImportRequest,
+    CancelFhirImportResponse,
+    DiscardFhirImportRequest,
+    DiscardFhirImportResponse,
     FhirBundleImportRequest,
     FhirBundleImportResponse,
     FhirImportStatusResponse,
@@ -26,7 +34,7 @@ from api.contracts.fhir import (
 )
 
 
-def register(app, spec, queue, session_factory):
+def register(app, spec, storage, queue, session_factory):
     @app.route("/fhir/import/bundles", methods=["POST"])
     @spec.validate(
         body=Request(FhirBundleImportRequest),
@@ -148,3 +156,86 @@ def register(app, spec, queue, session_factory):
                 meta={"details": e.errors()},
             )
         return jsonify(validated.model_dump(by_alias=True)), 200
+
+    @app.route("/fhir/cancel", methods=["POST"])
+    @spec.validate(
+        body=Request(CancelFhirImportRequest),
+        resp=Response(
+            HTTP_200=CancelFhirImportResponse,
+            HTTP_404=ErrorResponse,
+            HTTP_409=ErrorResponse,
+            HTTP_422=ErrorResponse,
+            HTTP_500=ErrorResponse,
+        ),
+        tags=["fhir"],
+    )
+    def fhir_cancel():
+        try:
+            contract = CancelFhirImportRequest.model_validate(request.get_json(silent=True) or {})
+        except ValidationError as e:
+            raise ValidationFailed(
+                code="VALIDATION_FAILED",
+                message="Invalid request payload.",
+                details=e.errors(),
+            )
+        cmd = CancelFhirImportCommand.from_contract(job_id=contract.job_id)
+        db = session_factory()
+        try:
+            repo = FhirImportRepository(db)
+            result = cancel_fhir_import(cmd, repo=repo)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+        try:
+            validated = CancelFhirImportResponse.model_validate(result)
+        except ValidationError as e:
+            raise InternalError(
+                code="RESPONSE_CONTRACT_VIOLATED",
+                message="Internal response did not match expected schema.",
+                meta={"details": e.errors()},
+            )
+        return jsonify(validated.model_dump()), 200
+
+    @app.route("/fhir/discard", methods=["POST"])
+    @spec.validate(
+        body=Request(DiscardFhirImportRequest),
+        resp=Response(
+            HTTP_200=DiscardFhirImportResponse,
+            HTTP_409=ErrorResponse,
+            HTTP_422=ErrorResponse,
+            HTTP_500=ErrorResponse,
+        ),
+        tags=["fhir"],
+    )
+    def fhir_discard():
+        try:
+            contract = DiscardFhirImportRequest.model_validate(request.get_json(silent=True) or {})
+        except ValidationError as e:
+            raise ValidationFailed(
+                code="VALIDATION_FAILED",
+                message="Invalid request payload.",
+                details=e.errors(),
+            )
+        cmd = DiscardFhirImportCommand.from_contract(job_id=contract.job_id)
+        db = session_factory()
+        try:
+            repo = FhirImportRepository(db)
+            result = discard_fhir_import(cmd, repo=repo, storage=storage)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+        try:
+            validated = DiscardFhirImportResponse.model_validate(result)
+        except ValidationError as e:
+            raise InternalError(
+                code="RESPONSE_CONTRACT_VIOLATED",
+                message="Internal response did not match expected schema.",
+                meta={"details": e.errors()},
+            )
+        return jsonify(validated.model_dump()), 200

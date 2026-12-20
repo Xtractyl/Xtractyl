@@ -57,6 +57,9 @@ class FakeFhirImportRepo(FhirImportRepositoryInterface):
         if candidates_found is not None:
             row.candidates_found = candidates_found
 
+    def cancel_fhir_import(self, job_id):
+        self.fhir_imports[job_id].status = "cancelled"
+
     def delete_project_cascade(self, project):
         self.deleted_projects.append(project)
         self.projects.pop(project, None)

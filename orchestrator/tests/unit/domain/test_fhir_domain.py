@@ -5,11 +5,15 @@ import pytest
 from db.models import FhirImport
 from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
 from domain.fhir import (
+    cancel_fhir_import,
+    discard_fhir_import,
     get_fhir_import_status,
     handle_fhir_plan_callback,
     start_fhir_bundle_import,
 )
 from domain.models.fhir import (
+    CancelFhirImportCommand,
+    DiscardFhirImportCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
     StartFhirBundleImportCommand,
@@ -17,6 +21,7 @@ from domain.models.fhir import (
 
 from tests.unit.fakes.fhir_import_repository import FakeFhirImportRepo
 from tests.unit.fakes.queue import FakeFhirBundleImportQueue
+from tests.unit.fakes.storage import FakeStorage
 
 
 def make_cmd(**overrides):
@@ -321,3 +326,91 @@ def test_plan_unknown_job_raises_not_found():
         handle_fhir_plan_callback(make_plan(99), repo=repo)
 
     assert exc.value.code == "FHIR_IMPORT_NOT_FOUND"
+
+
+def make_planned_import(repo, status):
+    repo.create_project("my_project", source="fhir_html")
+    job_id = make_import(repo)
+    repo.create_fhir_file("my_project", "id-1.html", "id-1")
+    repo.fhir_imports[job_id].status = status
+    return job_id
+
+
+@pytest.mark.parametrize("status", ["planning", "importing"])
+def test_cancel_sets_status_cancelled(status):
+    repo = FakeFhirImportRepo()
+    job_id = make_planned_import(repo, status)
+
+    result = cancel_fhir_import(CancelFhirImportCommand(job_id=job_id), repo=repo)
+
+    assert result == {"job_id": job_id, "status": "cancelled"}
+    assert repo.fhir_imports[job_id].status == "cancelled"
+    # the rows stay until the import is discarded
+    assert "my_project" in repo.projects
+    assert len(repo.files) == 1
+
+
+@pytest.mark.parametrize("status", ["done", "failed", "cancelled"])
+def test_cancel_of_finished_import_is_rejected(status):
+    repo = FakeFhirImportRepo()
+    job_id = make_planned_import(repo, status)
+
+    with pytest.raises(InvalidState) as exc:
+        cancel_fhir_import(CancelFhirImportCommand(job_id=job_id), repo=repo)
+
+    assert exc.value.code == "FHIR_IMPORT_NOT_CANCELLABLE"
+    assert repo.fhir_imports[job_id].status == status
+
+
+def test_cancel_unknown_job_raises_not_found():
+    repo = FakeFhirImportRepo()
+
+    with pytest.raises(NotFound) as exc:
+        cancel_fhir_import(CancelFhirImportCommand(job_id=99), repo=repo)
+
+    assert exc.value.code == "FHIR_IMPORT_NOT_FOUND"
+
+
+@pytest.mark.parametrize("status", ["failed", "cancelled"])
+def test_discard_deletes_project_files_import_and_storage_prefix(status):
+    repo = FakeFhirImportRepo()
+    storage = FakeStorage()
+    job_id = make_planned_import(repo, status)
+
+    result = discard_fhir_import(
+        DiscardFhirImportCommand(job_id=job_id), repo=repo, storage=storage
+    )
+
+    assert result == {"status": "discarded"}
+    assert repo.deleted_projects == ["my_project"]
+    assert repo.fhir_imports == {}
+    assert repo.files == []
+    assert "my_project" not in repo.projects
+    assert storage.deleted_prefixes == ["my_project"]
+
+
+@pytest.mark.parametrize("status", ["planning", "importing", "done"])
+def test_discard_of_active_or_finished_import_is_rejected(status):
+    repo = FakeFhirImportRepo()
+    storage = FakeStorage()
+    job_id = make_planned_import(repo, status)
+
+    with pytest.raises(InvalidState) as exc:
+        discard_fhir_import(DiscardFhirImportCommand(job_id=job_id), repo=repo, storage=storage)
+
+    assert exc.value.code == "FHIR_IMPORT_NOT_DISCARDABLE"
+    assert repo.deleted_projects == []
+    assert job_id in repo.fhir_imports
+    assert len(repo.files) == 1
+    assert storage.deleted_prefixes == []
+
+
+def test_discard_unknown_job_reports_already_gone():
+    repo = FakeFhirImportRepo()
+    storage = FakeStorage()
+
+    result = discard_fhir_import(DiscardFhirImportCommand(job_id=99), repo=repo, storage=storage)
+
+    assert result == {"status": "already_gone"}
+    assert repo.deleted_projects == []
+    assert storage.deleted_prefixes == []

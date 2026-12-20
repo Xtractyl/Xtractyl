@@ -3,6 +3,10 @@ from datetime import date
 
 import pytest
 from api.contracts.fhir import (
+    CancelFhirImportRequest,
+    CancelFhirImportResponse,
+    DiscardFhirImportRequest,
+    DiscardFhirImportResponse,
     FhirBundleImportRequest,
     FhirPlanCallbackRequest,
     FhirPlanCallbackResponse,
@@ -171,3 +175,37 @@ def test_plan_response_is_serialized_with_continue_key():
     response = FhirPlanCallbackResponse.model_validate({"status": "ok", "continue": False})
 
     assert response.model_dump(by_alias=True) == {"status": "ok", "continue": False}
+
+
+# --- cancel and discard ---
+
+
+@pytest.mark.parametrize("contract", [CancelFhirImportRequest, DiscardFhirImportRequest])
+def test_job_id_requests_accept_a_job_id(contract):
+    assert contract.model_validate({"job_id": 1}).job_id == 1
+
+
+@pytest.mark.parametrize("contract", [CancelFhirImportRequest, DiscardFhirImportRequest])
+def test_job_id_requests_require_a_job_id(contract):
+    with pytest.raises(ValidationError):
+        contract.model_validate({})
+
+
+@pytest.mark.parametrize("contract", [CancelFhirImportRequest, DiscardFhirImportRequest])
+def test_job_id_requests_reject_a_non_integer_job_id(contract):
+    with pytest.raises(ValidationError):
+        contract.model_validate({"job_id": "abc"})
+
+
+def test_cancel_response_requires_job_id_and_status():
+    assert CancelFhirImportResponse.model_validate(
+        {"job_id": 1, "status": "cancelled"}
+    ).model_dump() == {"job_id": 1, "status": "cancelled"}
+    with pytest.raises(ValidationError):
+        CancelFhirImportResponse.model_validate({"status": "cancelled"})
+
+
+def test_discard_response_requires_status():
+    assert DiscardFhirImportResponse.model_validate({"status": "discarded"}).status == "discarded"
+    with pytest.raises(ValidationError):
+        DiscardFhirImportResponse.model_validate({})
