@@ -86,7 +86,6 @@ class File(Base):
     pdf_hash = Column(Text, nullable=True)
     html_hash = Column(Text, nullable=True)
     fhir_identifier = Column(Text, nullable=True)
-    fhir_version = Column(Text, nullable=True)
     fhir_json_key = Column(Text, nullable=True)
     error = Column(Text, nullable=True)
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now())
