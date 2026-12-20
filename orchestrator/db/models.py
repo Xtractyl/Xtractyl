@@ -122,6 +122,7 @@ class FhirImport(Base):
             name="ck_fhir_imports_status_values",
         ),
         CheckConstraint("date_from <= date_to", name="ck_fhir_imports_date_range"),
+        CheckConstraint("max_sample_size >= 1", name="ck_fhir_imports_max_sample_size_positive"),
         CheckConstraint("min_sample_size >= 1", name="ck_fhir_imports_min_sample_size_positive"),
         CheckConstraint(
             "min_sample_size <= max_sample_size", name="ck_fhir_imports_min_not_above_max"
