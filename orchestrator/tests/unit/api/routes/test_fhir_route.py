@@ -147,3 +147,89 @@ def test_fhir_plan_callback_import_not_planning_returns_409(client, monkeypatch)
     res = client.post("/fhir/callback/plan", json=PLAN_BODY)
     assert res.status_code == 409
     assert res.get_json()["error"] == "FHIR_IMPORT_NOT_PLANNING"
+
+
+# --- fhir/cancel ---
+
+
+def test_fhir_cancel_missing_fields_returns_422(client):
+    res = client.post("/fhir/cancel", json={})
+    assert res.status_code == 422
+
+
+def test_fhir_cancel_contract_violated_returns_500(client, monkeypatch):
+    monkeypatch.setattr(
+        "api.routes.fhir.cancel_fhir_import",
+        lambda cmd, **kwargs: {"wrong_field": "oops"},
+    )
+    res = client.post("/fhir/cancel", json={"job_id": 1})
+    assert res.status_code == 500
+    assert res.get_json()["error"] == "RESPONSE_CONTRACT_VIOLATED"
+
+
+def test_fhir_cancel_returns_200(client, monkeypatch):
+    monkeypatch.setattr(
+        "api.routes.fhir.cancel_fhir_import",
+        lambda cmd, **kwargs: {"job_id": 1, "status": "cancelled"},
+    )
+    res = client.post("/fhir/cancel", json={"job_id": 1})
+    assert res.status_code == 200
+    assert res.get_json() == {"job_id": 1, "status": "cancelled"}
+
+
+def test_fhir_cancel_unknown_job_returns_404(client, monkeypatch):
+    def not_found(cmd, **kwargs):
+        raise NotFound(code="FHIR_IMPORT_NOT_FOUND", message="FHIR import not found.")
+
+    monkeypatch.setattr("api.routes.fhir.cancel_fhir_import", not_found)
+    res = client.post("/fhir/cancel", json={"job_id": 1})
+    assert res.status_code == 404
+    assert res.get_json()["error"] == "FHIR_IMPORT_NOT_FOUND"
+
+
+def test_fhir_cancel_not_cancellable_returns_409(client, monkeypatch):
+    def conflict(cmd, **kwargs):
+        raise InvalidState(code="FHIR_IMPORT_NOT_CANCELLABLE", message="Already done.")
+
+    monkeypatch.setattr("api.routes.fhir.cancel_fhir_import", conflict)
+    res = client.post("/fhir/cancel", json={"job_id": 1})
+    assert res.status_code == 409
+    assert res.get_json()["error"] == "FHIR_IMPORT_NOT_CANCELLABLE"
+
+
+# --- fhir/discard ---
+
+
+def test_fhir_discard_missing_fields_returns_422(client):
+    res = client.post("/fhir/discard", json={})
+    assert res.status_code == 422
+
+
+def test_fhir_discard_contract_violated_returns_500(client, monkeypatch):
+    monkeypatch.setattr(
+        "api.routes.fhir.discard_fhir_import",
+        lambda cmd, **kwargs: {"wrong_field": "oops"},
+    )
+    res = client.post("/fhir/discard", json={"job_id": 1})
+    assert res.status_code == 500
+    assert res.get_json()["error"] == "RESPONSE_CONTRACT_VIOLATED"
+
+
+def test_fhir_discard_returns_200(client, monkeypatch):
+    monkeypatch.setattr(
+        "api.routes.fhir.discard_fhir_import",
+        lambda cmd, **kwargs: {"status": "discarded"},
+    )
+    res = client.post("/fhir/discard", json={"job_id": 1})
+    assert res.status_code == 200
+    assert res.get_json() == {"status": "discarded"}
+
+
+def test_fhir_discard_not_discardable_returns_409(client, monkeypatch):
+    def conflict(cmd, **kwargs):
+        raise InvalidState(code="FHIR_IMPORT_NOT_DISCARDABLE", message="Still importing.")
+
+    monkeypatch.setattr("api.routes.fhir.discard_fhir_import", conflict)
+    res = client.post("/fhir/discard", json={"job_id": 1})
+    assert res.status_code == 409
+    assert res.get_json()["error"] == "FHIR_IMPORT_NOT_DISCARDABLE"
