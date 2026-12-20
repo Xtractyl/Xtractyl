@@ -5,6 +5,8 @@ from infrastructure.interfaces.repository import FhirImportRepositoryInterface
 
 from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
 from domain.models.fhir import (
+    CancelFhirImportCommand,
+    DiscardFhirImportCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
     StartFhirBundleImportCommand,
@@ -121,3 +123,35 @@ def handle_fhir_plan_callback(
         total_files=len(cmd.identifiers),
     )
     return {"status": "ok", "continue": True}
+
+
+def cancel_fhir_import(cmd: CancelFhirImportCommand, repo: FhirImportRepositoryInterface) -> dict:
+    fhir_import = repo.get_fhir_import(cmd.job_id)
+    if not fhir_import:
+        raise NotFound(code="FHIR_IMPORT_NOT_FOUND", message="FHIR import not found.")
+    if fhir_import.status not in ("planning", "importing"):
+        raise InvalidState(
+            code="FHIR_IMPORT_NOT_CANCELLABLE",
+            message=(
+                f"Import is in state '{fhir_import.status}'; "
+                "only an import that is 'planning' or 'importing' can be cancelled."
+            ),
+        )
+    repo.cancel_fhir_import(fhir_import.id)
+    return {"job_id": fhir_import.id, "status": "cancelled"}
+
+
+def discard_fhir_import(cmd: DiscardFhirImportCommand, repo: FhirImportRepositoryInterface) -> dict:
+    fhir_import = repo.get_fhir_import(cmd.job_id)
+    if not fhir_import:
+        return {"status": "already_gone"}
+    if fhir_import.status not in ("failed", "cancelled"):
+        raise InvalidState(
+            code="FHIR_IMPORT_NOT_DISCARDABLE",
+            message=(
+                f"Import is in state '{fhir_import.status}'; "
+                "only a 'failed' or 'cancelled' import can be discarded."
+            ),
+        )
+    repo.delete_project_cascade(fhir_import.project)
+    return {"status": "discarded"}
