@@ -84,3 +84,20 @@ class FhirImportStatusResponse(BaseModel):
     imported_files: int
     candidates_found: Optional[int] = None
     error: Optional[str] = None
+
+
+class CancelFhirImportRequest(BaseModel):
+    job_id: int
+
+
+class CancelFhirImportResponse(BaseModel):
+    job_id: int
+    status: str
+
+
+class DiscardFhirImportRequest(BaseModel):
+    job_id: int
+
+
+class DiscardFhirImportResponse(BaseModel):
+    status: str
