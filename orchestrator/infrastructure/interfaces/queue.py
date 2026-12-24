@@ -22,6 +22,7 @@ class FhirBundleImportQueueInterface(ABC):
         date_to: str,
         max_sample_size: int,
         min_sample_size: int,
+        query: dict,
     ) -> None: ...
 
 
