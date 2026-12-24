@@ -1,0 +1,16 @@
+{
+  "queries": [
+    {
+      "key": "all_document_bundles",
+      "name": "All document bundles in period",
+      "description": "FHIR document bundles whose timestamp lies in the requested period. The XHTML sections of each bundle become one HTML document.",
+      "source": "fhir_html",
+      "resource_type": "Bundle",
+      "search_params": [
+        { "name": "type", "value": "document" },
+        { "name": "timestamp", "value": "ge{date_from}" },
+        { "name": "timestamp", "value": "lt{date_to_exclusive}" }
+      ]
+    }
+  ]
+}
