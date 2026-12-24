@@ -6,6 +6,7 @@ from domain.fhir import (
     discard_fhir_import,
     get_fhir_import_status,
     handle_fhir_plan_callback,
+    list_fhir_queries,
     start_fhir_bundle_import,
 )
 from domain.models.fhir import (
@@ -31,10 +32,28 @@ from api.contracts.fhir import (
     FhirImportStatusResponse,
     FhirPlanCallbackRequest,
     FhirPlanCallbackResponse,
+    FhirQueryListResponse,
 )
 
 
-def register(app, spec, storage, queue, session_factory):
+def register(app, spec, storage, queue, registry, session_factory):
+    @app.route("/fhir/queries", methods=["GET"])
+    @spec.validate(
+        resp=Response(HTTP_200=FhirQueryListResponse, HTTP_500=ErrorResponse),
+        tags=["fhir"],
+    )
+    def fhir_queries():
+        result = list_fhir_queries(registry)
+        try:
+            validated = FhirQueryListResponse.model_validate(result)
+        except ValidationError as e:
+            raise InternalError(
+                code="RESPONSE_CONTRACT_VIOLATED",
+                message="Internal response did not match expected schema.",
+                meta={"details": e.errors()},
+            )
+        return jsonify(validated.model_dump()), 200
+
     @app.route("/fhir/import/bundles", methods=["POST"])
     @spec.validate(
         body=Request(FhirBundleImportRequest),
@@ -58,6 +77,7 @@ def register(app, spec, storage, queue, session_factory):
             )
         cmd = StartFhirBundleImportCommand.from_contract(
             project=contract.project,
+            query_key=contract.query_key,
             date_from=contract.date_from,
             date_to=contract.date_to,
             max_sample_size=contract.max_sample_size,
@@ -66,7 +86,7 @@ def register(app, spec, storage, queue, session_factory):
         db = session_factory()
         try:
             repo = FhirImportRepository(db)
-            result = start_fhir_bundle_import(cmd, repo=repo, queue=queue)
+            result = start_fhir_bundle_import(cmd, repo=repo, queue=queue, registry=registry)
             db.commit()
         except Exception:
             db.rollback()
