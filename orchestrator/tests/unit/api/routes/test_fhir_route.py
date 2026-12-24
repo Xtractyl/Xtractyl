@@ -1,7 +1,7 @@
 # orchestrator/tests/unit/api/routes/test_fhir_route.py
 import pytest
 from app import create_app
-from domain.errors import ExternalServiceError, InvalidState, NotFound
+from domain.errors import ExternalServiceError, InvalidState, NotFound, ValidationFailed
 
 
 @pytest.fixture
@@ -14,6 +14,7 @@ def client():
 
 VALID_BODY = {
     "project": "my_project",
+    "query_key": "all_document_bundles",
     "date_from": "2018-01-01",
     "date_to": "2018-12-31",
     "max_sample_size": 50,
@@ -50,6 +51,27 @@ def test_fhir_import_bundles_returns_200(client, monkeypatch):
     assert res.status_code == 200
     assert res.get_json() == {"job_id": 1, "status": "planning"}
     assert seen["cmd"].min_sample_size == 1
+    assert seen["cmd"].query_key == "all_document_bundles"
+
+
+def test_fhir_import_bundles_unknown_query_returns_404(client, monkeypatch):
+    def not_found(cmd, **kwargs):
+        raise NotFound(code="FHIR_QUERY_NOT_FOUND", message="FHIR query not found.")
+
+    monkeypatch.setattr("api.routes.fhir.start_fhir_bundle_import", not_found)
+    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    assert res.status_code == 404
+    assert res.get_json()["error"] == "FHIR_QUERY_NOT_FOUND"
+
+
+def test_fhir_import_bundles_query_with_wrong_source_returns_422(client, monkeypatch):
+    def wrong_source(cmd, **kwargs):
+        raise ValidationFailed(code="FHIR_QUERY_WRONG_SOURCE", message="Wrong source.")
+
+    monkeypatch.setattr("api.routes.fhir.start_fhir_bundle_import", wrong_source)
+    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    assert res.status_code == 422
+    assert res.get_json()["error"] == "FHIR_QUERY_WRONG_SOURCE"
 
 
 def test_fhir_import_bundles_queue_failure_returns_502(client, monkeypatch):
@@ -60,6 +82,38 @@ def test_fhir_import_bundles_queue_failure_returns_502(client, monkeypatch):
     res = client.post("/fhir/import/bundles", json=VALID_BODY)
     assert res.status_code == 502
     assert res.get_json()["error"] == "REDIS_UNAVAILABLE"
+
+
+# --- fhir/queries ---
+
+
+def test_fhir_queries_contract_violated_returns_500(client, monkeypatch):
+    monkeypatch.setattr("api.routes.fhir.list_fhir_queries", lambda registry: {"wrong_field": 1})
+    res = client.get("/fhir/queries")
+    assert res.status_code == 500
+    assert res.get_json()["error"] == "RESPONSE_CONTRACT_VIOLATED"
+
+
+def test_fhir_queries_returns_200(client, monkeypatch):
+    summary = {
+        "key": "all_document_bundles",
+        "name": "All document bundles",
+        "description": "Document bundles within the requested period.",
+        "source": "fhir_html",
+    }
+    monkeypatch.setattr(
+        "api.routes.fhir.list_fhir_queries", lambda registry: {"queries": [summary]}
+    )
+    res = client.get("/fhir/queries")
+    assert res.status_code == 200
+    assert res.get_json() == {"queries": [summary]}
+
+
+def test_fhir_queries_lists_the_shipped_queries(client):
+    res = client.get("/fhir/queries")
+    assert res.status_code == 200
+    keys = [query["key"] for query in res.get_json()["queries"]]
+    assert "all_document_bundles" in keys
 
 
 # --- fhir/status ---
@@ -81,6 +135,7 @@ def test_fhir_status_returns_200(client, monkeypatch):
         lambda cmd, **kwargs: {
             "job_id": 1,
             "status": "planning",
+            "query_key": "all_document_bundles",
             "total_files": None,
             "imported_files": 0,
             "candidates_found": None,
@@ -91,6 +146,7 @@ def test_fhir_status_returns_200(client, monkeypatch):
     assert res.status_code == 200
     data = res.get_json()
     assert data["status"] == "planning"
+    assert data["query_key"] == "all_document_bundles"
     assert data["total_files"] is None
 
 

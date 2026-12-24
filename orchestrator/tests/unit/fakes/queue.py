@@ -21,7 +21,7 @@ class FakeFhirBundleImportQueue(FhirBundleImportQueueInterface):
         self._fail = fail
 
     def push_fhir_bundle_import_job(
-        self, job_id, project, date_from, date_to, max_sample_size, min_sample_size
+        self, job_id, project, date_from, date_to, max_sample_size, min_sample_size, query
     ):
         if self._fail:
             raise ExternalServiceError(
@@ -35,6 +35,7 @@ class FakeFhirBundleImportQueue(FhirBundleImportQueueInterface):
                 "date_to": date_to,
                 "max_sample_size": max_sample_size,
                 "min_sample_size": min_sample_size,
+                "query": query,
             }
         )
 

@@ -1,10 +1,17 @@
 # orchestrator/domain/fhir.py
 
+from infrastructure.interfaces.fhir_query_registry import FhirQueryRegistryInterface
 from infrastructure.interfaces.queue import FhirBundleImportQueueInterface
 from infrastructure.interfaces.repository import FhirImportRepositoryInterface
 from infrastructure.interfaces.storage import StorageInterface
 
-from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
+from domain.errors import (
+    AlreadyExists,
+    ExternalServiceError,
+    InvalidState,
+    NotFound,
+    ValidationFailed,
+)
 from domain.models.fhir import (
     CancelFhirImportCommand,
     DiscardFhirImportCommand,
@@ -13,6 +20,21 @@ from domain.models.fhir import (
     StartFhirBundleImportCommand,
 )
 
+
+def list_fhir_queries(registry: FhirQueryRegistryInterface) -> dict:
+    return {
+        "queries": [
+            {
+                "key": query.key,
+                "name": query.name,
+                "description": query.description,
+                "source": query.source,
+            }
+            for query in registry.list_queries()
+        ]
+    }
+
+
 SOURCE_FHIR_HTML = "fhir_html"
 
 
@@ -20,19 +42,31 @@ def start_fhir_bundle_import(
     cmd: StartFhirBundleImportCommand,
     repo: FhirImportRepositoryInterface,
     queue: FhirBundleImportQueueInterface,
+    registry: FhirQueryRegistryInterface,
 ) -> dict:
+    query = registry.get_query(cmd.query_key)
+    if query is None:
+        raise NotFound(code="FHIR_QUERY_NOT_FOUND", message="FHIR query not found.")
+    if query.source != SOURCE_FHIR_HTML:
+        raise ValidationFailed(
+            code="FHIR_QUERY_WRONG_SOURCE",
+            message=f"Query '{query.key}' has source '{query.source}', expected '{SOURCE_FHIR_HTML}'.",
+        )
     if repo.project_exists(cmd.project):
         raise AlreadyExists(
             code="PROJECT_ALREADY_EXISTS",
             message="A project with this name already exists.",
         )
-    repo.create_project(cmd.project, source=SOURCE_FHIR_HTML)
+    repo.create_project(cmd.project, source=query.source)
+    query_definition = query.model_dump()
     job_id = repo.create_fhir_import(
         project=cmd.project,
         date_from=cmd.date_from,
         date_to=cmd.date_to,
         max_sample_size=cmd.max_sample_size,
         min_sample_size=cmd.min_sample_size,
+        query_key=query.key,
+        query_definition=query_definition,
     )
     # Commit before queueing, the worker's first callback must already find the row.
     repo.commit()
@@ -44,6 +78,7 @@ def start_fhir_bundle_import(
             date_to=cmd.date_to.isoformat(),
             max_sample_size=cmd.max_sample_size,
             min_sample_size=cmd.min_sample_size,
+            query=query_definition,
         )
     except ExternalServiceError:
         repo.delete_project_cascade(cmd.project)
@@ -61,6 +96,7 @@ def get_fhir_import_status(
     return {
         "job_id": fhir_import.id,
         "status": fhir_import.status,
+        "query_key": fhir_import.query_key,
         "total_files": fhir_import.total_files,
         "imported_files": fhir_import.imported_files,
         "candidates_found": fhir_import.candidates_found,

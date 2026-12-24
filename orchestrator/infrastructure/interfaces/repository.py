@@ -66,6 +66,8 @@ class FhirImportRepositoryInterface(ABC):
         date_to: date,
         max_sample_size: int,
         min_sample_size: int,
+        query_key: str,
+        query_definition: dict,
     ) -> int: ...
 
     @abstractmethod

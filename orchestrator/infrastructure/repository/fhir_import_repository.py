@@ -23,6 +23,8 @@ class FhirImportRepository(FhirImportRepositoryInterface):
         date_to: date,
         max_sample_size: int,
         min_sample_size: int,
+        query_key: str,
+        query_definition: dict,
     ) -> int:
         fhir_import = FhirImport(
             project=project,
@@ -30,6 +32,8 @@ class FhirImportRepository(FhirImportRepositoryInterface):
             date_to=date_to,
             max_sample_size=max_sample_size,
             min_sample_size=min_sample_size,
+            query_key=query_key,
+            query_definition=query_definition,
             status="planning",
             imported_files=0,
         )

@@ -57,6 +57,7 @@ class RedisFhirBundleImportQueue(RedisJobQueue, FhirBundleImportQueueInterface):
         date_to: str,
         max_sample_size: int,
         min_sample_size: int,
+        query: dict,
     ) -> None:
         self._push(
             {
@@ -66,6 +67,7 @@ class RedisFhirBundleImportQueue(RedisJobQueue, FhirBundleImportQueueInterface):
                 "date_to": date_to,
                 "max_sample_size": max_sample_size,
                 "min_sample_size": min_sample_size,
+                "query": query,
             }
         )
 

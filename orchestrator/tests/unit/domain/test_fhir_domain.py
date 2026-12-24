@@ -3,12 +3,19 @@ from datetime import date
 
 import pytest
 from db.models import FhirImport
-from domain.errors import AlreadyExists, ExternalServiceError, InvalidState, NotFound
+from domain.errors import (
+    AlreadyExists,
+    ExternalServiceError,
+    InvalidState,
+    NotFound,
+    ValidationFailed,
+)
 from domain.fhir import (
     cancel_fhir_import,
     discard_fhir_import,
     get_fhir_import_status,
     handle_fhir_plan_callback,
+    list_fhir_queries,
     start_fhir_bundle_import,
 )
 from domain.models.fhir import (
@@ -20,6 +27,7 @@ from domain.models.fhir import (
 )
 
 from tests.unit.fakes.fhir_import_repository import FakeFhirImportRepo
+from tests.unit.fakes.fhir_query_registry import FakeFhirQueryRegistry, make_query
 from tests.unit.fakes.queue import FakeFhirBundleImportQueue
 from tests.unit.fakes.storage import FakeStorage
 
@@ -27,6 +35,7 @@ from tests.unit.fakes.storage import FakeStorage
 def make_cmd(**overrides):
     values = {
         "project": "my_project",
+        "query_key": "all_document_bundles",
         "date_from": date(2018, 1, 1),
         "date_to": date(2018, 12, 31),
         "max_sample_size": 50,
@@ -36,11 +45,15 @@ def make_cmd(**overrides):
     return StartFhirBundleImportCommand(**values)
 
 
+def make_registry(*queries):
+    return FakeFhirQueryRegistry(queries or [make_query()])
+
+
 def test_start_creates_project_import_row_and_queues_job():
     repo = FakeFhirImportRepo()
     queue = FakeFhirBundleImportQueue()
 
-    result = start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue)
+    result = start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue, registry=make_registry())
 
     assert result == {"job_id": 1, "status": "planning"}
     assert repo.projects["my_project"].source == "fhir_html"
@@ -48,6 +61,8 @@ def test_start_creates_project_import_row_and_queues_job():
     assert row.project == "my_project"
     assert (row.date_from, row.date_to) == (date(2018, 1, 1), date(2018, 12, 31))
     assert (row.max_sample_size, row.min_sample_size) == (50, 10)
+    assert row.query_key == "all_document_bundles"
+    assert row.query_definition == make_query().model_dump()
     assert row.status == "planning"
     assert queue.pushed == [
         {
@@ -57,6 +72,7 @@ def test_start_creates_project_import_row_and_queues_job():
             "date_to": "2018-12-31",
             "max_sample_size": 50,
             "min_sample_size": 10,
+            "query": make_query().model_dump(),
         }
     ]
 
@@ -73,7 +89,7 @@ def test_start_commits_before_queueing():
 
     queue.push_fhir_bundle_import_job = spy
 
-    start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue)
+    start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue, registry=make_registry())
 
     assert commits_at_push == [1]
 
@@ -83,10 +99,56 @@ def test_start_rejects_existing_project():
     queue = FakeFhirBundleImportQueue()
 
     with pytest.raises(AlreadyExists):
-        start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue)
+        start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue, registry=make_registry())
 
     assert repo.fhir_imports == {}
     assert queue.pushed == []
+
+
+def test_start_rejects_unknown_query_without_creating_anything():
+    repo = FakeFhirImportRepo()
+    queue = FakeFhirBundleImportQueue()
+
+    with pytest.raises(NotFound) as exc:
+        start_fhir_bundle_import(
+            make_cmd(query_key="does_not_exist"), repo=repo, queue=queue, registry=make_registry()
+        )
+
+    assert exc.value.code == "FHIR_QUERY_NOT_FOUND"
+    assert repo.projects == {}
+    assert repo.fhir_imports == {}
+    assert queue.pushed == []
+
+
+def test_start_rejects_query_with_another_source_than_fhir_html():
+    repo = FakeFhirImportRepo()
+    queue = FakeFhirBundleImportQueue()
+    registry = make_registry(make_query(key="pdf_bundles", source="fhir_pdf"))
+
+    with pytest.raises(ValidationFailed) as exc:
+        start_fhir_bundle_import(
+            make_cmd(query_key="pdf_bundles"), repo=repo, queue=queue, registry=registry
+        )
+
+    assert exc.value.code == "FHIR_QUERY_WRONG_SOURCE"
+    assert repo.projects == {}
+    assert repo.fhir_imports == {}
+    assert queue.pushed == []
+
+
+def test_start_stores_a_copy_of_the_query_as_it_was_at_start():
+    repo = FakeFhirImportRepo()
+    queue = FakeFhirBundleImportQueue()
+    registry = make_registry(make_query(key="other_query", name="Other query"))
+
+    start_fhir_bundle_import(
+        make_cmd(query_key="other_query"), repo=repo, queue=queue, registry=registry
+    )
+
+    row = repo.fhir_imports[1]
+    assert row.query_key == "other_query"
+    assert row.query_definition["name"] == "Other query"
+    assert queue.pushed[0]["query"] == row.query_definition
 
 
 def test_start_removes_project_again_when_queueing_fails():
@@ -94,7 +156,7 @@ def test_start_removes_project_again_when_queueing_fails():
     queue = FakeFhirBundleImportQueue(fail=True)
 
     with pytest.raises(ExternalServiceError):
-        start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue)
+        start_fhir_bundle_import(make_cmd(), repo=repo, queue=queue, registry=make_registry())
 
     assert repo.deleted_projects == ["my_project"]
     assert "my_project" not in repo.projects
@@ -108,6 +170,7 @@ def test_status_returns_import_state():
     repo.fhir_imports[7] = FhirImport(
         id=7,
         project="my_project",
+        query_key="all_document_bundles",
         status="importing",
         total_files=50,
         imported_files=12,
@@ -120,6 +183,7 @@ def test_status_returns_import_state():
     assert result == {
         "job_id": 7,
         "status": "importing",
+        "query_key": "all_document_bundles",
         "total_files": 50,
         "imported_files": 12,
         "candidates_found": 312,
@@ -129,7 +193,7 @@ def test_status_returns_import_state():
 
 def test_status_of_job_still_planning_has_no_total_yet():
     repo = FakeFhirImportRepo()
-    job_id = repo.create_fhir_import("my_project", date(2018, 1, 1), date(2018, 1, 31), 10, 1)
+    job_id = make_import(repo)
 
     result = get_fhir_import_status(FhirImportStatusCommand(job_id=job_id), repo=repo)
 
@@ -147,12 +211,27 @@ def test_status_unknown_job_raises_not_found():
     assert exc.value.code == "FHIR_IMPORT_NOT_FOUND"
 
 
+def test_list_queries_returns_summaries_without_the_search_definition():
+    registry = make_registry(make_query(), make_query(key="second", name="Second"))
+
+    result = list_fhir_queries(registry)
+
+    assert [query["key"] for query in result["queries"]] == ["all_document_bundles", "second"]
+    assert set(result["queries"][0]) == {"key", "name", "description", "source"}
+
+
 # --- plan callback ---
 
 
 def make_import(repo, min_sample_size=1, max_sample_size=5):
     return repo.create_fhir_import(
-        "my_project", date(2017, 9, 1), date(2017, 9, 30), max_sample_size, min_sample_size
+        "my_project",
+        date(2017, 9, 1),
+        date(2017, 9, 30),
+        max_sample_size,
+        min_sample_size,
+        "all_document_bundles",
+        make_query().model_dump(),
     )
 
 

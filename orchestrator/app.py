@@ -1,5 +1,6 @@
 # orchestrator/app.py
 import os
+from pathlib import Path
 
 from api.error_handler import register_error_handlers
 from api.routes import register_routes
@@ -13,6 +14,7 @@ from infrastructure.queue.redis_queue import (
     RedisFhirBundleImportQueue,
     RedisPrelabelQueue,
 )
+from infrastructure.registry.json_fhir_query_registry import JsonFhirQueryRegistry
 from infrastructure.storage.minio_storage import MinioStorage
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -27,6 +29,9 @@ FRONTEND_ORIGIN = os.getenv(
     "FRONTEND_ORIGIN", f"http://localhost:{os.getenv('FRONTEND_PORT', '5173')}"
 )
 APP_PORT = int(os.getenv("ORCH_PORT", "5001"))
+FHIR_QUERIES_PATH = Path(
+    os.getenv("FHIR_QUERIES_PATH", Path(__file__).parent / "config" / "fhir_queries.json")
+)
 
 
 def create_app() -> Flask:
@@ -60,6 +65,7 @@ def create_app() -> Flask:
         max_retries=redis_max_retries,
         retry_delay_seconds=redis_retry_delay,
     )
+    fhir_query_registry = JsonFhirQueryRegistry(FHIR_QUERIES_PATH)
     prelabel_queue = RedisPrelabelQueue(
         host=redis_host,
         port=redis_port,
@@ -89,6 +95,7 @@ def create_app() -> Flask:
         archive_prefix=archive_prefix,
         conversion_queue=conversion_queue,
         fhir_bundle_import_queue=fhir_bundle_import_queue,
+        fhir_query_registry=fhir_query_registry,
         prelabel_queue=prelabel_queue,
     )
 
