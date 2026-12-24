@@ -47,7 +47,6 @@ def start_fhir_bundle_import(
     query = registry.get_query(cmd.query_key)
     if query is None:
         raise NotFound(code="FHIR_QUERY_NOT_FOUND", message="FHIR query not found.")
-    # fhir_pdf queries need their own worker, this route only imports HTML.
     if query.source != SOURCE_FHIR_HTML:
         raise ValidationFailed(
             code="FHIR_QUERY_WRONG_SOURCE",
