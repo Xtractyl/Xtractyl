@@ -9,6 +9,7 @@ from domain.errors import ValidationFailed
 
 class StartFhirBundleImportCommand(BaseModel):
     project: str
+    query_key: str
     date_from: date
     date_to: date
     max_sample_size: int
@@ -18,6 +19,7 @@ class StartFhirBundleImportCommand(BaseModel):
     def from_contract(
         cls,
         project: str,
+        query_key: str,
         date_from: date,
         date_to: date,
         max_sample_size: int,
@@ -26,6 +28,7 @@ class StartFhirBundleImportCommand(BaseModel):
         try:
             return cls(
                 project=project,
+                query_key=query_key,
                 date_from=date_from,
                 date_to=date_to,
                 max_sample_size=max_sample_size,
