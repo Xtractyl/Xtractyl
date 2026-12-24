@@ -106,6 +106,8 @@ class FhirImport(Base):
     date_to = Column(Date, nullable=False)
     max_sample_size = Column(Integer, nullable=False)
     min_sample_size = Column(Integer, nullable=False)
+    query_key = Column(Text, nullable=False)
+    query_definition = Column(JSONB, nullable=False)
     candidates_found = Column(Integer, nullable=True)
     sampling_seed = Column(Text, nullable=True)
     status = Column(Text, nullable=False, default="planning")
