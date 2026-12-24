@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 class FhirBundleImportRequest(BaseModel):
     project: str
+    query_key: str = Field(..., min_length=1)
     date_from: date
     date_to: date
     max_sample_size: int = Field(..., ge=1)
@@ -77,9 +78,21 @@ class FhirPlanCallbackResponse(BaseModel):
     continue_: bool = Field(alias="continue")
 
 
+class FhirQuerySummary(BaseModel):
+    key: str
+    name: str
+    description: str
+    source: str
+
+
+class FhirQueryListResponse(BaseModel):
+    queries: list[FhirQuerySummary]
+
+
 class FhirImportStatusResponse(BaseModel):
     job_id: int
     status: str
+    query_key: str
     total_files: Optional[int] = None
     imported_files: int
     candidates_found: Optional[int] = None
