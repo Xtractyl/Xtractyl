@@ -20,7 +20,16 @@ class FakeFhirImportRepo(FhirImportRepositoryInterface):
     def create_project(self, name, source):
         self.projects[name] = Project(name=name, source=source)
 
-    def create_fhir_import(self, project, date_from, date_to, max_sample_size, min_sample_size):
+    def create_fhir_import(
+        self,
+        project,
+        date_from,
+        date_to,
+        max_sample_size,
+        min_sample_size,
+        query_key,
+        query_definition,
+    ):
         job_id = self._next_id
         self._next_id += 1
         self.fhir_imports[job_id] = FhirImport(
@@ -30,6 +39,8 @@ class FakeFhirImportRepo(FhirImportRepositoryInterface):
             date_to=date_to,
             max_sample_size=max_sample_size,
             min_sample_size=min_sample_size,
+            query_key=query_key,
+            query_definition=query_definition,
             status="planning",
             imported_files=0,
         )

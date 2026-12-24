@@ -8,8 +8,10 @@ from api.contracts.fhir import (
     DiscardFhirImportRequest,
     DiscardFhirImportResponse,
     FhirBundleImportRequest,
+    FhirImportStatusResponse,
     FhirPlanCallbackRequest,
     FhirPlanCallbackResponse,
+    FhirQueryListResponse,
 )
 from pydantic import ValidationError
 
@@ -17,6 +19,7 @@ from pydantic import ValidationError
 def valid_payload(**overrides):
     payload = {
         "project": "my_project",
+        "query_key": "all_document_bundles",
         "date_from": "2018-01-01",
         "date_to": "2018-12-31",
         "max_sample_size": 50,
@@ -32,6 +35,7 @@ def test_valid_request_parses_dates_and_defaults_min_sample_size_to_one():
     assert req.date_to == date(2018, 12, 31)
     assert req.max_sample_size == 50
     assert req.min_sample_size == 1
+    assert req.query_key == "all_document_bundles"
 
 
 def test_single_day_window_is_allowed():
@@ -81,13 +85,20 @@ def test_min_sample_size_equal_to_max_sample_size_is_allowed():
     assert req.min_sample_size == req.max_sample_size == 100
 
 
-@pytest.mark.parametrize("field", ["project", "date_from", "date_to", "max_sample_size"])
+@pytest.mark.parametrize(
+    "field", ["project", "query_key", "date_from", "date_to", "max_sample_size"]
+)
 def test_required_fields_are_required(field):
     payload = valid_payload()
     del payload[field]
 
     with pytest.raises(ValidationError):
         FhirBundleImportRequest.model_validate(payload)
+
+
+def test_empty_query_key_is_rejected():
+    with pytest.raises(ValidationError):
+        FhirBundleImportRequest.model_validate(valid_payload(query_key=""))
 
 
 @pytest.mark.parametrize("name", ["ab", "has space", "with-dash", ""])
@@ -100,6 +111,43 @@ def test_project_name_is_trimmed():
     req = FhirBundleImportRequest.model_validate(valid_payload(project="  my_project  "))
 
     assert req.project == "my_project"
+
+
+# --- FhirQueryListResponse / FhirImportStatusResponse ---
+
+
+def test_query_list_response_exposes_only_the_summary_of_a_query():
+    full_query = {
+        "key": "all_document_bundles",
+        "name": "All document bundles",
+        "description": "Document bundles within the requested period.",
+        "source": "fhir_html",
+        "resource_type": "Bundle",
+        "search_params": [{"name": "type", "value": "document"}],
+    }
+
+    res = FhirQueryListResponse.model_validate({"queries": [full_query]})
+
+    assert res.model_dump() == {
+        "queries": [
+            {
+                "key": "all_document_bundles",
+                "name": "All document bundles",
+                "description": "Document bundles within the requested period.",
+                "source": "fhir_html",
+            }
+        ]
+    }
+
+
+def test_status_response_requires_the_query_key():
+    payload = {"job_id": 1, "status": "planning", "imported_files": 0}
+
+    with pytest.raises(ValidationError):
+        FhirImportStatusResponse.model_validate(payload)
+
+    res = FhirImportStatusResponse.model_validate({**payload, "query_key": "all_document_bundles"})
+    assert res.query_key == "all_document_bundles"
 
 
 # --- FhirPlanCallbackRequest ---
