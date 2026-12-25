@@ -12,9 +12,9 @@ class ConversionQueueInterface(ABC):
     ) -> None: ...
 
 
-class FhirBundleImportQueueInterface(ABC):
+class FhirImportQueueInterface(ABC):
     @abstractmethod
-    def push_fhir_bundle_import_job(
+    def push_fhir_import_job(
         self,
         job_id: int,
         project: str,

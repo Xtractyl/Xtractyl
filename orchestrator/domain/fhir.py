@@ -1,7 +1,7 @@
 # orchestrator/domain/fhir.py
 
 from infrastructure.interfaces.fhir_query_registry import FhirQueryRegistryInterface
-from infrastructure.interfaces.queue import FhirBundleImportQueueInterface
+from infrastructure.interfaces.queue import FhirImportQueueInterface
 from infrastructure.interfaces.repository import FhirImportRepositoryInterface
 from infrastructure.interfaces.storage import StorageInterface
 
@@ -17,7 +17,7 @@ from domain.models.fhir import (
     DiscardFhirImportCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
-    StartFhirBundleImportCommand,
+    StartFhirImportCommand,
 )
 
 
@@ -38,10 +38,10 @@ def list_fhir_queries(registry: FhirQueryRegistryInterface) -> dict:
 SOURCE_FHIR_HTML = "fhir_html"
 
 
-def start_fhir_bundle_import(
-    cmd: StartFhirBundleImportCommand,
+def start_fhir_import(
+    cmd: StartFhirImportCommand,
     repo: FhirImportRepositoryInterface,
-    queue: FhirBundleImportQueueInterface,
+    queue: FhirImportQueueInterface,
     registry: FhirQueryRegistryInterface,
 ) -> dict:
     query = registry.get_query(cmd.query_key)
@@ -71,7 +71,7 @@ def start_fhir_bundle_import(
     # Commit before queueing, the worker's first callback must already find the row.
     repo.commit()
     try:
-        queue.push_fhir_bundle_import_job(
+        queue.push_fhir_import_job(
             job_id=job_id,
             project=cmd.project,
             date_from=cmd.date_from.isoformat(),
@@ -107,7 +107,7 @@ def get_fhir_import_status(
 def handle_fhir_plan_callback(
     cmd: FhirPlanCallbackCommand, repo: FhirImportRepositoryInterface
 ) -> dict:
-    """Takes the worker's plan (how many bundles exist and which of them are sampled).
+    """Takes the worker's plan (how many resources exist and which of them are sampled).
 
     The orchestrator decides whether the import is feasible, the worker only reports. A
     plan that is not feasible fails the whole import, nothing is imported partially.
@@ -140,7 +140,7 @@ def handle_fhir_plan_callback(
     sampled = found > expected
     plan_error = None
     if len(cmd.identifiers) != expected:
-        plan_error = f"planned {len(cmd.identifiers)} bundles, expected {expected}"
+        plan_error = f"planned {len(cmd.identifiers)} resources, expected {expected}"
     elif sampled and not cmd.sampling_seed:
         plan_error = "sampling seed is missing although candidates were sampled"
     if plan_error:

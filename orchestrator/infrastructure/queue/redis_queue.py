@@ -6,7 +6,7 @@ import redis
 from domain.errors import ExternalServiceError
 from infrastructure.interfaces.queue import (
     ConversionQueueInterface,
-    FhirBundleImportQueueInterface,
+    FhirImportQueueInterface,
     PrelabelQueueInterface,
 )
 
@@ -48,8 +48,8 @@ class RedisConversionQueue(RedisJobQueue, ConversionQueueInterface):
         self._push({"job_id": job_id, "project": project, "pdf_keys": pdf_keys})
 
 
-class RedisFhirBundleImportQueue(RedisJobQueue, FhirBundleImportQueueInterface):
-    def push_fhir_bundle_import_job(
+class RedisFhirImportQueue(RedisJobQueue, FhirImportQueueInterface):
+    def push_fhir_import_job(
         self,
         job_id: int,
         project: str,

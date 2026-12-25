@@ -7,14 +7,14 @@ from domain.fhir import (
     get_fhir_import_status,
     handle_fhir_plan_callback,
     list_fhir_queries,
-    start_fhir_bundle_import,
+    start_fhir_import,
 )
 from domain.models.fhir import (
     CancelFhirImportCommand,
     DiscardFhirImportCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
-    StartFhirBundleImportCommand,
+    StartFhirImportCommand,
 )
 from flask import jsonify, request
 from flask_pydantic_spec import Request, Response
@@ -27,8 +27,8 @@ from api.contracts.fhir import (
     CancelFhirImportResponse,
     DiscardFhirImportRequest,
     DiscardFhirImportResponse,
-    FhirBundleImportRequest,
-    FhirBundleImportResponse,
+    FhirImportRequest,
+    FhirImportResponse,
     FhirImportStatusResponse,
     FhirPlanCallbackRequest,
     FhirPlanCallbackResponse,
@@ -54,11 +54,11 @@ def register(app, spec, storage, queue, registry, session_factory):
             )
         return jsonify(validated.model_dump()), 200
 
-    @app.route("/fhir/import/bundles", methods=["POST"])
+    @app.route("/fhir/import", methods=["POST"])
     @spec.validate(
-        body=Request(FhirBundleImportRequest),
+        body=Request(FhirImportRequest),
         resp=Response(
-            HTTP_200=FhirBundleImportResponse,
+            HTTP_200=FhirImportResponse,
             HTTP_409=ErrorResponse,
             HTTP_422=ErrorResponse,
             HTTP_500=ErrorResponse,
@@ -66,16 +66,16 @@ def register(app, spec, storage, queue, registry, session_factory):
         ),
         tags=["fhir"],
     )
-    def fhir_import_bundles():
+    def fhir_import():
         try:
-            contract = FhirBundleImportRequest.model_validate(request.get_json(silent=True) or {})
+            contract = FhirImportRequest.model_validate(request.get_json(silent=True) or {})
         except ValidationError as e:
             raise ValidationFailed(
                 code="VALIDATION_FAILED",
                 message="Invalid request payload.",
                 details=e.errors(),
             )
-        cmd = StartFhirBundleImportCommand.from_contract(
+        cmd = StartFhirImportCommand.from_contract(
             project=contract.project,
             query_key=contract.query_key,
             date_from=contract.date_from,
@@ -86,7 +86,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         db = session_factory()
         try:
             repo = FhirImportRepository(db)
-            result = start_fhir_bundle_import(cmd, repo=repo, queue=queue, registry=registry)
+            result = start_fhir_import(cmd, repo=repo, queue=queue, registry=registry)
             db.commit()
         except Exception:
             db.rollback()
@@ -94,7 +94,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         finally:
             db.close()
         try:
-            validated = FhirBundleImportResponse.model_validate(result)
+            validated = FhirImportResponse.model_validate(result)
         except ValidationError as e:
             raise InternalError(
                 code="RESPONSE_CONTRACT_VIOLATED",

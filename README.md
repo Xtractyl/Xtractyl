@@ -146,7 +146,7 @@ direction LR
  A4A[Frontend - Start AI]
  B4A[Orchestrator]
  C4A[Job Queue] 
- D4A[Worker] 
+ D4A[Worker Prelabel] 
  E4A[ML backend] 
  F4A[Ollama]
  G4A[Label Studio]
@@ -440,7 +440,7 @@ Explicitly not included
 	- docling (excluded because smoke tests are integrated in CI and docling models are too large for that)
 
 Not included because it runs forever
-	- worker (endless loop; no health endpoint; would require a special “smoke mode”)
+	- worker_prelabel (endless loop; no health endpoint; would require a special “smoke mode”)
 	- worker_conversion (endless loop; no health endpoint; would require a special "smoke mode")
 	- cleanup (endless loop; no health endpoint; would require a special "smoke mode")
    
@@ -466,7 +466,7 @@ Note: Unit tests for the evaluation metrics cover the 95th percentile of the tas
 
 #### Managing Python dependencies (lock files)
 
-Each Python service (`orchestrator`, `worker`, `ml_backend`, `worker_conversion`)
+Each Python service (`orchestrator`, `worker_prelabel`, `ml_backend`, `worker_conversion`)
 has a single dependency file: `docker/<service>/requirements.lock.txt`. It is
 fully pinned (runtime and test dependencies together, including transitive
 dependencies) and is the only file the Dockerfile installs from. There is no
@@ -585,7 +585,7 @@ bound to localhost only:
 |---|---|---|
 | orchestrator | 5678 | `orchestrator` |
 | ml_backend | 5679 | `ml_backend` |
-| worker_prelabel | 5680 | `worker` |
+| worker_prelabel | 5680 | `worker_prelabel` |
 | worker_conversion | 5681 | `worker_conversion` |
 | cleanup | 5682 | `orchestrator` |
 | docling | 5683 | `docling` |

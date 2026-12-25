@@ -1,4 +1,4 @@
-# worker/domain/errors.py
+# worker_prelabel/domain/errors.py
 from __future__ import annotations
 
 from dataclasses import dataclass, field

@@ -1,4 +1,4 @@
-# worker/tests/unit/test_ml_backend.py
+# worker_prelabel/tests/unit/test_ml_backend.py
 from unittest.mock import MagicMock, patch
 
 import pytest

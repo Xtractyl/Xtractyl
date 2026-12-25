@@ -11,7 +11,7 @@ from infrastructure.label_studio.label_studio_client import LabelStudioClient
 from infrastructure.ollama.ollama_client import OllamaClient
 from infrastructure.queue.redis_queue import (
     RedisConversionQueue,
-    RedisFhirBundleImportQueue,
+    RedisFhirImportQueue,
     RedisPrelabelQueue,
 )
 from infrastructure.registry.json_fhir_query_registry import JsonFhirQueryRegistry
@@ -57,11 +57,11 @@ def create_app() -> Flask:
         max_retries=redis_max_retries,
         retry_delay_seconds=redis_retry_delay,
     )
-    fhir_bundle_import_queue = RedisFhirBundleImportQueue(
+    fhir_import_queue = RedisFhirImportQueue(
         host=redis_host,
         port=redis_port,
         db=2,
-        queue_name="fhir_bundle_import_jobs",
+        queue_name="fhir_import_jobs",
         max_retries=redis_max_retries,
         retry_delay_seconds=redis_retry_delay,
     )
@@ -94,7 +94,7 @@ def create_app() -> Flask:
         ollama_client=ollama_client,
         archive_prefix=archive_prefix,
         conversion_queue=conversion_queue,
-        fhir_bundle_import_queue=fhir_bundle_import_queue,
+        fhir_import_queue=fhir_import_queue,
         fhir_query_registry=fhir_query_registry,
         prelabel_queue=prelabel_queue,
     )

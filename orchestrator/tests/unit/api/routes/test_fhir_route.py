@@ -21,65 +21,65 @@ VALID_BODY = {
 }
 
 
-# --- fhir/import/bundles ---
+# --- fhir/import/ ---
 
 
-def test_fhir_import_bundles_missing_fields_returns_422(client):
-    res = client.post("/fhir/import/bundles", json={})
+def test_fhir_import_missing_fields_returns_422(client):
+    res = client.post("/fhir/import", json={})
     assert res.status_code == 422
 
 
-def test_fhir_import_bundles_contract_violated_returns_500(client, monkeypatch):
+def test_fhir_import_contract_violated_returns_500(client, monkeypatch):
     monkeypatch.setattr(
-        "api.routes.fhir.start_fhir_bundle_import",
+        "api.routes.fhir.start_fhir_import",
         lambda cmd, **kwargs: {"wrong_field": "oops"},
     )
-    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    res = client.post("/fhir/import", json=VALID_BODY)
     assert res.status_code == 500
     assert res.get_json()["error"] == "RESPONSE_CONTRACT_VIOLATED"
 
 
-def test_fhir_import_bundles_returns_200(client, monkeypatch):
+def test_fhir_import_returns_200(client, monkeypatch):
     seen = {}
 
     def fake_start(cmd, **kwargs):
         seen["cmd"] = cmd
         return {"job_id": 1, "status": "planning"}
 
-    monkeypatch.setattr("api.routes.fhir.start_fhir_bundle_import", fake_start)
-    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    monkeypatch.setattr("api.routes.fhir.start_fhir_import", fake_start)
+    res = client.post("/fhir/import", json=VALID_BODY)
     assert res.status_code == 200
     assert res.get_json() == {"job_id": 1, "status": "planning"}
     assert seen["cmd"].min_sample_size == 1
     assert seen["cmd"].query_key == "all_document_bundles"
 
 
-def test_fhir_import_bundles_unknown_query_returns_404(client, monkeypatch):
+def test_fhir_import_unknown_query_returns_404(client, monkeypatch):
     def not_found(cmd, **kwargs):
         raise NotFound(code="FHIR_QUERY_NOT_FOUND", message="FHIR query not found.")
 
-    monkeypatch.setattr("api.routes.fhir.start_fhir_bundle_import", not_found)
-    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    monkeypatch.setattr("api.routes.fhir.start_fhir_import", not_found)
+    res = client.post("/fhir/import", json=VALID_BODY)
     assert res.status_code == 404
     assert res.get_json()["error"] == "FHIR_QUERY_NOT_FOUND"
 
 
-def test_fhir_import_bundles_query_with_wrong_source_returns_422(client, monkeypatch):
+def test_fhir_import_query_with_wrong_source_returns_422(client, monkeypatch):
     def wrong_source(cmd, **kwargs):
         raise ValidationFailed(code="FHIR_QUERY_WRONG_SOURCE", message="Wrong source.")
 
-    monkeypatch.setattr("api.routes.fhir.start_fhir_bundle_import", wrong_source)
-    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    monkeypatch.setattr("api.routes.fhir.start_fhir_import", wrong_source)
+    res = client.post("/fhir/import", json=VALID_BODY)
     assert res.status_code == 422
     assert res.get_json()["error"] == "FHIR_QUERY_WRONG_SOURCE"
 
 
-def test_fhir_import_bundles_queue_failure_returns_502(client, monkeypatch):
+def test_fhir_import_queue_failure_returns_502(client, monkeypatch):
     def fail(cmd, **kwargs):
         raise ExternalServiceError(code="REDIS_UNAVAILABLE", message="Could not push job.")
 
-    monkeypatch.setattr("api.routes.fhir.start_fhir_bundle_import", fail)
-    res = client.post("/fhir/import/bundles", json=VALID_BODY)
+    monkeypatch.setattr("api.routes.fhir.start_fhir_import", fail)
+    res = client.post("/fhir/import", json=VALID_BODY)
     assert res.status_code == 502
     assert res.get_json()["error"] == "REDIS_UNAVAILABLE"
 

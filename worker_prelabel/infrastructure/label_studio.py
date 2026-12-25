@@ -1,4 +1,4 @@
-# worker/infrastructure/label_studio.py
+# worker_prelabel/infrastructure/label_studio.py
 from __future__ import annotations
 
 import os

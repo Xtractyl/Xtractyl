@@ -53,8 +53,8 @@
 ### Worker Prelabel (xtractyl-worker_prelabel)
 - Base image: python:3.11.14-slim
 - Runtime: Python 3.11.14
-- Requirements (top-level): docker/worker/requirements.txt
-- Requirements (lock): docker/worker/requirements.lock.txt
+- Requirements (top-level): docker/worker_prelabel/requirements.txt
+- Requirements (lock): docker/worker_prelabel/requirements.lock.txt
 - Pinned at: 2026-01-10
 
 ### Frontend (xtractyl-frontend)

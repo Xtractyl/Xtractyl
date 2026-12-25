@@ -7,7 +7,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
-class FhirBundleImportRequest(BaseModel):
+class FhirImportRequest(BaseModel):
     project: str
     query_key: str = Field(..., min_length=1)
     date_from: date
@@ -38,7 +38,7 @@ class FhirBundleImportRequest(BaseModel):
         return self
 
 
-class FhirBundleImportResponse(BaseModel):
+class FhirImportResponse(BaseModel):
     job_id: int
     status: str
 

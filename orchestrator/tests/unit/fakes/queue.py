@@ -2,7 +2,7 @@
 from domain.errors import ExternalServiceError
 from infrastructure.interfaces.queue import (
     ConversionQueueInterface,
-    FhirBundleImportQueueInterface,
+    FhirImportQueueInterface,
     PrelabelQueueInterface,
 )
 
@@ -15,12 +15,12 @@ class FakeConversionQueue(ConversionQueueInterface):
         self.pushed.append({"job_id": job_id, "project": project, "pdf_keys": pdf_keys})
 
 
-class FakeFhirBundleImportQueue(FhirBundleImportQueueInterface):
+class FakeFhirImportQueue(FhirImportQueueInterface):
     def __init__(self, fail=False):
         self.pushed = []
         self._fail = fail
 
-    def push_fhir_bundle_import_job(
+    def push_fhir_import_job(
         self, job_id, project, date_from, date_to, max_sample_size, min_sample_size, query
     ):
         if self._fail:
