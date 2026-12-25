@@ -76,6 +76,18 @@ services:
       sh -c "pip install -q debugpy &&
       python -m debugpy --listen 0.0.0.0:5681 app.py"
 
+  worker_fhir:
+    environment: *dev-env
+    ports:
+      - "127.0.0.1:5684:5684"
+    volumes: !override
+      - ./worker_fhir:/app
+      - ./shared/logging_utils.py:/app/utils/logging_utils.py:ro
+      - ./dev:/dev_tools:ro
+    command: >
+      sh -c "pip install -q debugpy &&
+      python -m debugpy --listen 0.0.0.0:5684 app.py"
+
   docling:
     environment: *dev-env
     ports:

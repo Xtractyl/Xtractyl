@@ -215,7 +215,7 @@ services:
     build:
       context: .
       dockerfile: docker/worker_conversion/Dockerfile
-    container_name: worker_conversion
+    container_name: ${WORKER_CONVERSION_CONTAINER_NAME:-worker_conversion}
     depends_on:
       job_queue:
         condition: service_healthy
@@ -245,6 +245,32 @@ services:
       - DEBUG_ARTIFACTS=${DEBUG_ARTIFACTS:-0}
       - LOGS_DIR=/app/logs
       - DEV_LOGS_DIR=/app/data/logs
+
+
+  worker_fhir:
+    build:
+      context: .
+      dockerfile: docker/worker_fhir/Dockerfile
+    container_name: ${WORKER_FHIR_CONTAINER_NAME:-worker_fhir}
+    depends_on:
+      job_queue:
+        condition: service_healthy
+      orchestrator:
+        condition: service_started
+    volumes:
+      - ${LOGS_DIR:-./logs}:/app/logs
+      - ${DEV_LOGS_DIR:-./data/logs}:/app/data/logs
+    environment:
+      - SERVICE_NAME=worker_fhir
+      - LOGS_DIR=/app/logs
+      - DEV_LOGS_DIR=/app/data/logs
+      - REDIS_HOST=${REDIS_HOST:-job_queue}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - DEBUG_ARTIFACTS=${DEBUG_ARTIFACTS:-0}
+      - ORCH_MAX_ATTEMPTS=${ORCH_MAX_ATTEMPTS:-5}
+      - ORCH_RETRY_DELAY_SECONDS=${ORCH_RETRY_DELAY_SECONDS:-10}
+      - REDIS_RETRY_DELAY_SECONDS=${REDIS_RETRY_DELAY_SECONDS:-5}
+      - REDIS_RETRY_MAX_DELAY_SECONDS=${REDIS_RETRY_MAX_DELAY_SECONDS:-60}
 
 
 # --- Xtractyl database (separate from labelsstudio postgres) ---
