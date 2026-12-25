@@ -215,7 +215,7 @@ services:
     build:
       context: .
       dockerfile: docker/worker_conversion/Dockerfile
-    container_name: worker_conversion
+    container_name: ${WORKER_CONVERSION_CONTAINER_NAME:-worker_conversion}
     depends_on:
       job_queue:
         condition: service_healthy
