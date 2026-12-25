@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 from domain.errors import ValidationFailed
 
 
-class StartFhirBundleImportCommand(BaseModel):
+class StartFhirImportCommand(BaseModel):
     project: str
     query_key: str
     date_from: date

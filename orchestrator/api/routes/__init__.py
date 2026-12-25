@@ -17,7 +17,7 @@ def register_routes(
     storage,
     conversion_queue,
     fhir_query_registry,
-    fhir_bundle_import_queue,
+    fhir_import_queue,
     prelabel_queue,
     session_factory,
     label_studio,
@@ -32,7 +32,7 @@ def register_routes(
         app,
         spec,
         storage=storage,
-        queue=fhir_bundle_import_queue,
+        queue=fhir_import_queue,
         registry=fhir_query_registry,
         session_factory=session_factory,
     )
