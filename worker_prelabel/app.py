@@ -1,4 +1,4 @@
-# worker/app.py
+# worker_prelabel/app.py
 from __future__ import annotations
 
 import json
