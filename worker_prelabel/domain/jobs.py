@@ -1,4 +1,4 @@
-# worker/domain/jobs.py
+# worker_prelabel/domain/jobs.py
 from __future__ import annotations
 
 from contracts.jobs import JobPayload
