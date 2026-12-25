@@ -1,4 +1,4 @@
-# worker/contracts/ml_backend.py
+# worker_prelabel/contracts/ml_backend.py
 from pydantic import BaseModel, Field
 
 from contracts.jobs import QuestionsAndLabels

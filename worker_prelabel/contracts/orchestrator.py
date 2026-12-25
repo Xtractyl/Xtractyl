@@ -1,4 +1,4 @@
-# worker/contracts/orchestrator.py
+# worker_prelabel/contracts/orchestrator.py
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from contracts.ml_backend import PredictResponse

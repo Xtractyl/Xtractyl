@@ -1,4 +1,4 @@
-# worker/contracts/jobs.py
+# worker_prelabel/contracts/jobs.py
 from pydantic import BaseModel, Field
 
 
