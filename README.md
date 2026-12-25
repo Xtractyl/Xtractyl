@@ -396,7 +396,8 @@ Two additional admin interfaces are available once the stack is running:
 
 ## API Documentation (OpenAPI / Swagger)
 
-Automatically generated OpenAPI documentation using `flask-pydantic-spec` is available for the orchestrator and the ml_backend. Worker and worker_conversion have no HTTP routes (queue consumers only) and therefore cannot have OpenAPI docs; docling will get them once its layering work (see Roadmap, Phase 2) is complete.
+Automatically generated OpenAPI documentation using `flask-pydantic-spec` is available for the orchestrator and the ml_backend. worker_prelabel, worker_conversion and worker_fhir have no HTTP routes (queue consumers only) and therefore cannot have OpenAPI docs; docling will get them once its layering work (see Roadmap, Phase 2) is complete.
+
 
 When the containers are running, the documentation is available at:
 
@@ -442,6 +443,7 @@ Explicitly not included
 Not included because it runs forever
 	- worker_prelabel (endless loop; no health endpoint; would require a special “smoke mode”)
 	- worker_conversion (endless loop; no health endpoint; would require a special "smoke mode")
+	- worker_fhir (endless loop; no health endpoint; would require a special "smoke mode")
 	- cleanup (endless loop; no health endpoint; would require a special "smoke mode")
    
 ```bash
@@ -466,8 +468,8 @@ Note: Unit tests for the evaluation metrics cover the 95th percentile of the tas
 
 #### Managing Python dependencies (lock files)
 
-Each Python service (`orchestrator`, `worker_prelabel`, `ml_backend`, `worker_conversion`)
-has a single dependency file: `docker/<service>/requirements.lock.txt`. It is
+Each Python service (`orchestrator`, `worker_prelabel`, `ml_backend`, `worker_conversion`,
+`worker_fhir`) has a single dependency file: `docker/<service>/requirements.lock.txt`. It is
 fully pinned (runtime and test dependencies together, including transitive
 dependencies) and is the only file the Dockerfile installs from. There is no
 separate `requirements.txt` or test-requirements file anymore.
@@ -546,7 +548,7 @@ Planned next.
 By default the Python services run the code baked into their images, so every
 code change needs a rebuild. For faster iteration, `docker-compose.dev.yml`
 bind-mounts the source of `orchestrator`, `ml_backend`, `worker_prelabel`,
-`worker_conversion`, `docling` and `cleanup` into the containers (the frontend
+`worker_conversion`, `worker_fhir`, `docling` and `cleanup` into the containers (the frontend
 already has a bind mount) and starts a [debugpy](https://github.com/microsoft/debugpy)
 server in each of them. debugpy is installed when the container starts and is
 not part of the lock files or the images.
@@ -589,6 +591,7 @@ bound to localhost only:
 | worker_conversion | 5681 | `worker_conversion` |
 | cleanup | 5682 | `orchestrator` |
 | docling | 5683 | `docling` |
+| worker_fhir | 5684 | `worker_fhir` |
 
 A paused process still runs into timeouts (e.g. `LLM_TIMEOUT`). In dev mode,
 logs stay inside the containers; use `docker compose logs -f <service>`.
