@@ -1,4 +1,4 @@
-# worker/infrastructure/ml_backend.py
+# worker_prelabel/infrastructure/ml_backend.py
 from __future__ import annotations
 
 import os
