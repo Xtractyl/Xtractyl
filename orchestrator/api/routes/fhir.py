@@ -54,7 +54,7 @@ def register(app, spec, storage, queue, registry, session_factory):
             )
         return jsonify(validated.model_dump()), 200
 
-    @app.route("/fhir/import/", methods=["POST"])
+    @app.route("/fhir/import", methods=["POST"])
     @spec.validate(
         body=Request(FhirImportRequest),
         resp=Response(
