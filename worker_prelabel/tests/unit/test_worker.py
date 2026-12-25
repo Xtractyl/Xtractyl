@@ -1,4 +1,4 @@
-# worker/tests/unit/test_worker.py
+# worker_prelabel/tests/unit/test_worker.py
 from unittest.mock import patch
 
 import pytest
