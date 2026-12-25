@@ -8,7 +8,7 @@ COPY docker/orchestrator/requirements.lock.txt /app/requirements.txt
 
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
-# add worker code
+# add orchestrator code
 COPY orchestrator/ /app/
 
 # add centralized logger code
