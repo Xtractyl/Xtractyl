@@ -57,7 +57,7 @@ services:
     ports:
       - "127.0.0.1:5680:5680"
     volumes: !override
-      - ./worker:/app
+      - ./worker_prelabel:/app
       - ./shared/logging_utils.py:/app/utils/logging_utils.py:ro
       - ./dev:/dev_tools:ro
     command: >

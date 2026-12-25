@@ -182,7 +182,7 @@ services:
   worker_prelabel:
     build:
       context: .
-      dockerfile: docker/worker/Dockerfile
+      dockerfile: docker/worker_prelabel/Dockerfile
     container_name: ${WORKER_PRELABEL_CONTAINER_NAME:-worker_prelabel}
     depends_on:
       job_queue:
@@ -193,7 +193,7 @@ services:
       - ${LOGS_DIR:-./logs}:/app/logs
       - ${DEV_LOGS_DIR:-./data/logs}:/app/data/logs
     environment:
-      - SERVICE_NAME=worker_pre_label
+      - SERVICE_NAME=worker_prelabel
       - LOGS_DIR=/app/logs       
       - DEV_LOGS_DIR=/app/data/logs 
       - LLM_TIMEOUT=${LLM_TIMEOUT:-120}
