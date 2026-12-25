@@ -349,7 +349,7 @@ def test_plan_with_wrong_number_of_identifiers_fails_the_import():
     assert result == {"status": "ok", "continue": False}
     row = repo.fhir_imports[job_id]
     assert row.status == "failed"
-    assert row.error == "planned 1 bundles, expected 2"
+    assert row.error == "planned 1 resources, expected 2"
     assert row.candidates_found == 5
     assert repo.files == []
 

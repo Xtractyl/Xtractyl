@@ -140,7 +140,7 @@ def handle_fhir_plan_callback(
     sampled = found > expected
     plan_error = None
     if len(cmd.identifiers) != expected:
-        plan_error = f"planned {len(cmd.identifiers)} ressources, expected {expected}"
+        plan_error = f"planned {len(cmd.identifiers)} resources, expected {expected}"
     elif sampled and not cmd.sampling_seed:
         plan_error = "sampling seed is missing although candidates were sampled"
     if plan_error:
