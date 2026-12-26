@@ -99,6 +99,41 @@ class FhirImportStatusResponse(BaseModel):
     error: Optional[str] = None
 
 
+class FhirFileCallbackRequest(BaseModel):
+    job_id: int
+    identifier: str = Field(..., min_length=1)
+    success: bool
+    error: Optional[str] = None
+    html_key: Optional[str] = None
+    html_hash: Optional[str] = None
+    fhir_json_key: Optional[str] = None
+
+    @field_validator("identifier")
+    @classmethod
+    def validate_identifier(cls, v: str) -> str:
+        if "/" in v:
+            raise ValueError("identifier must not contain '/'")
+        return v
+
+    @model_validator(mode="after")
+    def validate_successful_file(self):
+        if self.success:
+            if not (self.html_key and self.html_hash and self.fhir_json_key):
+                raise ValueError(
+                    "html_key, html_hash and fhir_json_key are required if success is true"
+                )
+            if self.html_key.rsplit("/", 1)[-1] != f"{self.identifier}.html":
+                raise ValueError("html_key must end with '<identifier>.html'")
+            if self.fhir_json_key.rsplit("/", 1)[-1] != f"{self.identifier}.json":
+                raise ValueError("fhir_json_key must end with '<identifier>.json'")
+        return self
+
+
+class FhirFileCallbackResponse(BaseModel):
+    status: str
+    continue_: bool = Field(alias="continue")
+
+
 class CancelFhirImportRequest(BaseModel):
     job_id: int
 

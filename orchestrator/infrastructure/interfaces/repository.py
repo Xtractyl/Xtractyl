@@ -86,6 +86,28 @@ class FhirImportRepositoryInterface(ABC):
     ) -> None: ...
 
     @abstractmethod
+    def get_fhir_file(self, project: str, fhir_identifier: str): ...
+
+    @abstractmethod
+    def set_fhir_file_result(
+        self,
+        project: str,
+        fhir_identifier: str,
+        html_key: str,
+        html_hash: str,
+        fhir_json_key: str,
+    ) -> None: ...
+
+    @abstractmethod
+    def set_fhir_file_error(self, project: str, fhir_identifier: str, error: str) -> None: ...
+
+    @abstractmethod
+    def increment_imported_files(self, job_id: int) -> None: ...
+
+    @abstractmethod
+    def finish_fhir_import(self, job_id: int) -> None: ...
+
+    @abstractmethod
     def fail_fhir_import(
         self, job_id: int, error: str, candidates_found: int | None = None
     ) -> None: ...

@@ -1,4 +1,6 @@
 # orchestrator/tests/unit/fakes/fhir_import_repository.py
+from types import SimpleNamespace
+
 from db.models import FhirImport, Project
 from infrastructure.interfaces.repository import FhirImportRepositoryInterface
 
@@ -53,6 +55,28 @@ class FakeFhirImportRepo(FhirImportRepositoryInterface):
         self.files.append(
             {"project": project, "filename": filename, "fhir_identifier": fhir_identifier}
         )
+
+    def get_fhir_file(self, project, fhir_identifier):
+        for f in self.files:
+            if f["project"] == project and f["fhir_identifier"] == fhir_identifier:
+                return SimpleNamespace(**{"html_key": None, "html_hash": None, "error": None, **f})
+        return None
+
+    def set_fhir_file_result(self, project, fhir_identifier, html_key, html_hash, fhir_json_key):
+        for f in self.files:
+            if f["project"] == project and f["fhir_identifier"] == fhir_identifier:
+                f.update(html_key=html_key, html_hash=html_hash, fhir_json_key=fhir_json_key)
+
+    def set_fhir_file_error(self, project, fhir_identifier, error):
+        for f in self.files:
+            if f["project"] == project and f["fhir_identifier"] == fhir_identifier:
+                f["error"] = error
+
+    def increment_imported_files(self, job_id):
+        self.fhir_imports[job_id].imported_files += 1
+
+    def finish_fhir_import(self, job_id):
+        self.fhir_imports[job_id].status = "done"
 
     def set_fhir_import_plan(self, job_id, candidates_found, sampling_seed, total_files):
         row = self.fhir_imports[job_id]

@@ -24,3 +24,28 @@ class PlanCallbackResponse(BaseModel):
 
     status: str
     continue_: bool = Field(alias="continue")
+
+
+class FileCallbackRequest(BaseModel):
+    job_id: int
+    identifier: str = Field(..., min_length=1)
+    success: bool
+    error: str | None = None
+    html_key: str | None = None
+    html_hash: str | None = None
+    fhir_json_key: str | None = None
+
+    @model_validator(mode="after")
+    def _success_matches_content(self) -> "FileCallbackRequest":
+        if self.success and not (self.html_key and self.html_hash and self.fhir_json_key):
+            raise ValueError("a successful file needs html_key, html_hash and fhir_json_key")
+        if not self.success and not self.error:
+            raise ValueError("a failed file needs an error")
+        return self
+
+
+class FileCallbackResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    status: str
+    continue_: bool = Field(alias="continue")
