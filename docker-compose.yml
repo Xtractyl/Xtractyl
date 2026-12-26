@@ -255,6 +255,10 @@ services:
     depends_on:
       job_queue:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      fhir:
+        condition: service_started
       orchestrator:
         condition: service_started
     volumes:
@@ -271,7 +275,15 @@ services:
       - ORCH_RETRY_DELAY_SECONDS=${ORCH_RETRY_DELAY_SECONDS:-10}
       - REDIS_RETRY_DELAY_SECONDS=${REDIS_RETRY_DELAY_SECONDS:-5}
       - REDIS_RETRY_MAX_DELAY_SECONDS=${REDIS_RETRY_MAX_DELAY_SECONDS:-60}
-
+      - MINIO_CONTAINER_NAME=${MINIO_CONTAINER_NAME:-minio}
+      - MINIO_API_PORT=${MINIO_API_PORT:-9000}
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-yourpassword}
+      - MINIO_BUCKET=${MINIO_BUCKET:-xtractyl}
+      - FHIR_BASE_URL=${FHIR_BASE_URL:-http://${FHIR_CONTAINER_NAME:-fhir}:8080/fhir}
+      - FHIR_TIMEOUT_SECONDS=${FHIR_TIMEOUT_SECONDS:-30}
+      - FHIR_MAX_ATTEMPTS=${FHIR_MAX_ATTEMPTS:-3}
+      - FHIR_RETRY_DELAY_SECONDS=${FHIR_RETRY_DELAY_SECONDS:-2}
 
 # --- Xtractyl database (separate from labelsstudio postgres) ---
   postgres_xtractyl:
