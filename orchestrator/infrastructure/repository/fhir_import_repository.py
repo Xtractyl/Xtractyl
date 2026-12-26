@@ -3,6 +3,7 @@ from datetime import date
 
 from db.models import FhirImport, File, Project
 from infrastructure.interfaces.repository import FhirImportRepositoryInterface
+from sqlalchemy import func, update
 
 
 class FhirImportRepository(FhirImportRepositoryInterface):
@@ -47,6 +48,45 @@ class FhirImportRepository(FhirImportRepositoryInterface):
 
     def create_fhir_file(self, project: str, filename: str, fhir_identifier: str) -> None:
         self._db.add(File(project=project, filename=filename, fhir_identifier=fhir_identifier))
+
+    def get_fhir_file(self, project: str, fhir_identifier: str):
+        return (
+            self._db.query(File)
+            .filter(File.project == project, File.fhir_identifier == fhir_identifier)
+            .first()
+        )
+
+    def set_fhir_file_result(
+        self,
+        project: str,
+        fhir_identifier: str,
+        html_key: str,
+        html_hash: str,
+        fhir_json_key: str,
+    ) -> None:
+        file_record = self.get_fhir_file(project, fhir_identifier)
+        file_record.html_key = html_key
+        file_record.html_hash = html_hash
+        file_record.fhir_json_key = fhir_json_key
+        self._db.flush()
+
+    def set_fhir_file_error(self, project: str, fhir_identifier: str, error: str) -> None:
+        file_record = self.get_fhir_file(project, fhir_identifier)
+        file_record.error = error
+        self._db.flush()
+
+    def increment_imported_files(self, job_id: int) -> None:
+        self._db.execute(
+            update(FhirImport)
+            .where(FhirImport.id == job_id)
+            .values(imported_files=FhirImport.imported_files + 1, updated_at=func.now())
+        )
+        self._db.flush()
+
+    def finish_fhir_import(self, job_id: int) -> None:
+        fhir_import = self.get_fhir_import(job_id)
+        fhir_import.status = "done"
+        self._db.flush()
 
     def set_fhir_import_plan(
         self,
