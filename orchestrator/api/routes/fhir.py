@@ -5,6 +5,7 @@ from domain.fhir import (
     cancel_fhir_import,
     discard_fhir_import,
     get_fhir_import_status,
+    handle_fhir_file_callback,
     handle_fhir_plan_callback,
     list_fhir_queries,
     start_fhir_import,
@@ -12,6 +13,7 @@ from domain.fhir import (
 from domain.models.fhir import (
     CancelFhirImportCommand,
     DiscardFhirImportCommand,
+    FhirFileCallbackCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
     StartFhirImportCommand,
@@ -19,6 +21,7 @@ from domain.models.fhir import (
 from flask import jsonify, request
 from flask_pydantic_spec import Request, Response
 from infrastructure.repository.fhir_import_repository import FhirImportRepository
+from infrastructure.repository.project_repository import ProjectRepository
 from pydantic import ValidationError
 
 from api.contracts.errors import ErrorResponse
@@ -27,6 +30,8 @@ from api.contracts.fhir import (
     CancelFhirImportResponse,
     DiscardFhirImportRequest,
     DiscardFhirImportResponse,
+    FhirFileCallbackRequest,
+    FhirFileCallbackResponse,
     FhirImportRequest,
     FhirImportResponse,
     FhirImportStatusResponse,
@@ -169,6 +174,57 @@ def register(app, spec, storage, queue, registry, session_factory):
             db.close()
         try:
             validated = FhirPlanCallbackResponse.model_validate(result)
+        except ValidationError as e:
+            raise InternalError(
+                code="RESPONSE_CONTRACT_VIOLATED",
+                message="Internal response did not match expected schema.",
+                meta={"details": e.errors()},
+            )
+        return jsonify(validated.model_dump(by_alias=True)), 200
+
+    @app.route("/fhir/callback/file", methods=["POST"])
+    @spec.validate(
+        body=Request(FhirFileCallbackRequest),
+        resp=Response(
+            HTTP_200=FhirFileCallbackResponse,
+            HTTP_404=ErrorResponse,
+            HTTP_409=ErrorResponse,
+            HTTP_422=ErrorResponse,
+            HTTP_500=ErrorResponse,
+        ),
+        tags=["fhir"],
+    )
+    def fhir_file_callback():
+        try:
+            contract = FhirFileCallbackRequest.model_validate(request.get_json(silent=True) or {})
+        except ValidationError as e:
+            raise ValidationFailed(
+                code="VALIDATION_FAILED",
+                message="Invalid request payload.",
+                details=e.errors(),
+            )
+        cmd = FhirFileCallbackCommand.from_contract(
+            job_id=contract.job_id,
+            identifier=contract.identifier,
+            success=contract.success,
+            error=contract.error,
+            html_key=contract.html_key,
+            html_hash=contract.html_hash,
+            fhir_json_key=contract.fhir_json_key,
+        )
+        db = session_factory()
+        try:
+            repo = FhirImportRepository(db)
+            project_repo = ProjectRepository(db)
+            result = handle_fhir_file_callback(cmd, repo=repo, project_repo=project_repo)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+        try:
+            validated = FhirFileCallbackResponse.model_validate(result)
         except ValidationError as e:
             raise InternalError(
                 code="RESPONSE_CONTRACT_VIOLATED",

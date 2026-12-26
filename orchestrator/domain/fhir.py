@@ -2,7 +2,10 @@
 
 from infrastructure.interfaces.fhir_query_registry import FhirQueryRegistryInterface
 from infrastructure.interfaces.queue import FhirImportQueueInterface
-from infrastructure.interfaces.repository import FhirImportRepositoryInterface
+from infrastructure.interfaces.repository import (
+    FhirImportRepositoryInterface,
+    ProjectRepositoryInterface,
+)
 from infrastructure.interfaces.storage import StorageInterface
 
 from domain.errors import (
@@ -15,6 +18,7 @@ from domain.errors import (
 from domain.models.fhir import (
     CancelFhirImportCommand,
     DiscardFhirImportCommand,
+    FhirFileCallbackCommand,
     FhirImportStatusCommand,
     FhirPlanCallbackCommand,
     StartFhirImportCommand,
@@ -159,6 +163,63 @@ def handle_fhir_plan_callback(
         sampling_seed=cmd.sampling_seed if sampled else None,
         total_files=len(cmd.identifiers),
     )
+    return {"status": "ok", "continue": True}
+
+
+def handle_fhir_file_callback(
+    cmd: FhirFileCallbackCommand,
+    repo: FhirImportRepositoryInterface,
+    project_repo: ProjectRepositoryInterface,
+) -> dict:
+    """Takes the worker's report for one planned document.
+
+    A document that failed (or is not acceptable) fails the whole import, nothing is
+    imported partially. `continue` tells the worker whether to go on with the next document.
+    """
+    fhir_import = repo.get_fhir_import(cmd.job_id)
+    if not fhir_import:
+        raise NotFound(code="FHIR_IMPORT_NOT_FOUND", message="FHIR import not found.")
+    if fhir_import.status in ("cancelled", "failed"):
+        return {"status": "ok", "continue": False}
+    if fhir_import.status == "planning":
+        raise InvalidState(
+            code="FHIR_IMPORT_NOT_IMPORTING",
+            message="Import has no plan yet, no document can be reported.",
+        )
+    project = fhir_import.project
+    file_record = repo.get_fhir_file(project, cmd.identifier)
+    if not file_record:
+        raise NotFound(code="FHIR_FILE_NOT_FOUND", message="FHIR file not found.")
+    if file_record.html_key:
+        return {"status": "ok", "continue": fhir_import.status == "importing"}
+
+    error = None
+    if not cmd.success:
+        error = cmd.error or "import of the document failed"
+    elif not (
+        cmd.html_key.startswith(f"{project}/") and cmd.fhir_json_key.startswith(f"{project}/")
+    ):
+        error = "reported storage keys do not belong to the project"
+    elif cmd.html_hash in project_repo.get_html_hashes_for_project(project):
+        error = "identical document content as another file in this project"
+    if error:
+        repo.set_fhir_file_error(project, cmd.identifier, error)
+        repo.fail_fhir_import(fhir_import.id, error=f"{cmd.identifier}: {error}")
+        return {"status": "ok", "continue": False}
+
+    repo.set_fhir_file_result(
+        project,
+        cmd.identifier,
+        html_key=cmd.html_key,
+        html_hash=cmd.html_hash,
+        fhir_json_key=cmd.fhir_json_key,
+    )
+    repo.increment_imported_files(fhir_import.id)
+    updated = repo.get_fhir_import(fhir_import.id)
+    if updated.imported_files >= updated.total_files:
+        repo.finish_fhir_import(fhir_import.id)
+        project_repo.set_document_set_hash(project)
+        return {"status": "ok", "continue": False}
     return {"status": "ok", "continue": True}
 
 
