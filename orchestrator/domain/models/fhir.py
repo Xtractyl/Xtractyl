@@ -86,6 +86,42 @@ class FhirPlanCallbackCommand(BaseModel):
             )
 
 
+class FhirFileCallbackCommand(BaseModel):
+    job_id: int
+    identifier: str
+    success: bool
+    error: str | None = None
+    html_key: str | None = None
+    html_hash: str | None = None
+    fhir_json_key: str | None = None
+
+    @classmethod
+    def from_contract(
+        cls,
+        job_id: int,
+        identifier: str,
+        success: bool,
+        error: str | None,
+        html_key: str | None,
+        html_hash: str | None,
+        fhir_json_key: str | None,
+    ):
+        try:
+            return cls(
+                job_id=job_id,
+                identifier=identifier,
+                success=success,
+                error=error,
+                html_key=html_key,
+                html_hash=html_hash,
+                fhir_json_key=fhir_json_key,
+            )
+        except ValidationError as e:
+            raise ValidationFailed(
+                code="INVALID_COMMAND", message="Invalid command payload.", details=e.errors()
+            )
+
+
 class CancelFhirImportCommand(BaseModel):
     job_id: int
 
