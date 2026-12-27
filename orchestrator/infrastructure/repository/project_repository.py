@@ -60,7 +60,7 @@ class ProjectRepository(ProjectRepositoryInterface):
             .all()
         )
 
-    def is_conversion_done(self, name: str) -> bool:
+    def is_import_or_conversion_done(self, name: str) -> bool:
         # The HTML files of a project come either from a PDF conversion or from a FHIR import.
         job = self._db.query(ConversionJob).filter(ConversionJob.project == name).first()
         if job and job.status == "done":

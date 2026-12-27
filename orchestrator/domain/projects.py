@@ -42,11 +42,11 @@ def _ensure_ready_for_creation(title: str, repo: ProjectRepositoryInterface) -> 
             message="No project with this name exists yet. Run PDF conversion or FHIR import for this project first.",
         )
 
-    if not repo.is_conversion_done(
+    if not repo.is_import_or_conversion_done(
         title
     ):  # necessary check, because we will remove xtractyl project when conversion fails
         raise InvalidState(
-            code="CONVERSION_NOT_DONE",
+            code="IMPORT_CONVERSION_NOT_DONE",
             message="PDF conversion or FHIR import for this project must finish successfully before creating a Label Studio project.",
         )
 
@@ -185,9 +185,9 @@ def discard_project(
     this: it refuses jobs that are already 'done'."""
     if not project_repo.project_exists(cmd.project):
         return {"status": "already_gone"}
-    if not project_repo.is_conversion_done(cmd.project):
+    if not project_repo.is_import_or_conversion_done(cmd.project):
         raise InvalidState(
-            code="CONVERSION_NOT_DONE",
+            code="IMPORT_CONVERSION_NOT_DONE",
             message="Only a project with finished PDF conversion or FHIR import can be discarded here.",
         )
     if project_repo.get_label_studio_id(cmd.project):

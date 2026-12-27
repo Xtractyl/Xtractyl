@@ -43,7 +43,7 @@ class FakeProjectRepo(ProjectRepositoryInterface):
     def get_project(self, name):
         return self._projects.get(name)
 
-    def is_conversion_done(self, name):
+    def is_import_or_conversion_done(self, name):
         return name in self._conversion_done
 
     def get_html_hashes_for_project(self, name):
