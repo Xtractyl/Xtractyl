@@ -33,21 +33,21 @@ def check_project_exists(cmd: ProjectExistsCommand, repo: ProjectRepositoryInter
 
 def _ensure_ready_for_creation(title: str, repo: ProjectRepositoryInterface) -> None:
     """Shared by create_project_main_from_payload and get_project_links: both only make
-    sense for a project that exists, finished its PDF conversion and has no Label Studio
-    project yet."""
+    sense for a project that exists, finished its PDF conversion or FHIR import and has no
+    Label Studio project yet."""
 
     if not repo.project_exists(title):
         raise NotFound(
             code="PROJECT_NOT_FOUND",
-            message="No project with this name exists yet. Run PDF conversion for this project first.",
+            message="No project with this name exists yet. Run PDF conversion or FHIR import for this project first.",
         )
 
-    if not repo.is_conversion_done(
+    if not repo.is_import_or_conversion_done(
         title
     ):  # necessary check, because we will remove xtractyl project when conversion fails
         raise InvalidState(
-            code="CONVERSION_NOT_DONE",
-            message="PDF conversion for this project must finish successfully before creating a Label Studio project.",
+            code="IMPORT_CONVERSION_NOT_DONE",
+            message="PDF conversion or FHIR import for this project must finish successfully before creating a Label Studio project.",
         )
 
     if repo.get_label_studio_id(title):
@@ -185,10 +185,10 @@ def discard_project(
     this: it refuses jobs that are already 'done'."""
     if not project_repo.project_exists(cmd.project):
         return {"status": "already_gone"}
-    if not project_repo.is_conversion_done(cmd.project):
+    if not project_repo.is_import_or_conversion_done(cmd.project):
         raise InvalidState(
-            code="CONVERSION_NOT_DONE",
-            message="Only a project with finished PDF conversion can be discarded here.",
+            code="IMPORT_CONVERSION_NOT_DONE",
+            message="Only a project with finished PDF conversion or FHIR import can be discarded here.",
         )
     if project_repo.get_label_studio_id(cmd.project):
         raise InvalidState(

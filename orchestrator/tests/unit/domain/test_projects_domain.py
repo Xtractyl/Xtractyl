@@ -59,7 +59,7 @@ def test_get_project_links_rejects_project_without_finished_conversion():
     with pytest.raises(InvalidState) as exc:
         get_project_links(links_cmd(), repo=repo)
 
-    assert exc.value.code == "CONVERSION_NOT_DONE"
+    assert exc.value.code == "IMPORT_CONVERSION_NOT_DONE"
 
 
 def test_get_project_links_rejects_project_with_label_studio_project():
@@ -172,7 +172,7 @@ def test_discard_project_refuses_project_without_finished_conversion():
             storage=storage,
         )
 
-    assert exc.value.code == "CONVERSION_NOT_DONE"
+    assert exc.value.code == "IMPORT_CONVERSION_NOT_DONE"
     assert conversion_repo.deleted_projects == []
     assert storage.deleted_prefixes == []
 
