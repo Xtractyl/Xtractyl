@@ -2,7 +2,14 @@
 
 import os
 
-from db.models import ConversionJob, File, PrelabellingRun, Project, TaskGroundtruthAnnotation
+from db.models import (
+    ConversionJob,
+    FhirImport,
+    File,
+    PrelabellingRun,
+    Project,
+    TaskGroundtruthAnnotation,
+)
 from infrastructure.interfaces.repository import ProjectRepositoryInterface
 from sqlalchemy import or_
 from utils.hashing import compute_document_set_hash, compute_labels_hash, compute_questions_hash
@@ -54,8 +61,12 @@ class ProjectRepository(ProjectRepositoryInterface):
         )
 
     def is_conversion_done(self, name: str) -> bool:
+        # The HTML files of a project come either from a PDF conversion or from a FHIR import.
         job = self._db.query(ConversionJob).filter(ConversionJob.project == name).first()
-        return bool(job and job.status == "done")
+        if job and job.status == "done":
+            return True
+        fhir_import = self._db.query(FhirImport).filter(FhirImport.project == name).first()
+        return bool(fhir_import and fhir_import.status == "done")
 
     def tasks_already_uploaded(self, name: str) -> bool:
         project = self._db.query(Project).filter(Project.name == name).first()
@@ -64,10 +75,11 @@ class ProjectRepository(ProjectRepositoryInterface):
     def get_projects_ready_for_creation(self) -> list:
         return (
             self._db.query(Project)
-            .join(ConversionJob, ConversionJob.project == Project.name)
+            .outerjoin(ConversionJob, ConversionJob.project == Project.name)
+            .outerjoin(FhirImport, FhirImport.project == Project.name)
             .filter(
                 Project.label_studio_id.is_(None),
-                ConversionJob.status == "done",
+                or_(ConversionJob.status == "done", FhirImport.status == "done"),
             )
             .all()
         )
