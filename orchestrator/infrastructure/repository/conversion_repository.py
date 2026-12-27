@@ -1,7 +1,7 @@
 # orchestrator/infrastructure/repository/conversion_repository.py
 from typing import List, Optional
 
-from db.models import ConversionJob, File, Project
+from db.models import ConversionJob, FhirImport, File, Project
 from domain.errors import NotFound
 from infrastructure.interfaces.repository import ConversionRepositoryInterface
 from sqlalchemy import func, update
@@ -45,6 +45,7 @@ class ConversionRepository(ConversionRepositoryInterface):
     def delete_project_cascade(self, project: str) -> None:
         self._db.query(File).filter(File.project == project).delete()
         self._db.query(ConversionJob).filter(ConversionJob.project == project).delete()
+        self._db.query(FhirImport).filter(FhirImport.project == project).delete()
         self._db.query(Project).filter(Project.name == project).delete()
 
     def set_conversion_job_status(
