@@ -12,7 +12,8 @@ describe("TopBar", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText("Import Docs")).toBeInTheDocument();
+    expect(screen.getByText("Import PDFs")).toBeInTheDocument();
+    expect(screen.getByText("Import FHIR")).toBeInTheDocument();
     expect(screen.getByText("Create Labelstudio Project")).toBeInTheDocument();
     expect(screen.getByText("Upload in Labelstudio Project")).toBeInTheDocument();
     expect(screen.getByText("Start AI")).toBeInTheDocument();
