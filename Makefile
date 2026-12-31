@@ -17,6 +17,7 @@ up:
 		minio \
 		worker_prelabel \
 		worker_conversion 
+	    docker compose up -d --no-deps worker_fhir
 
 down:
 	docker compose down 
