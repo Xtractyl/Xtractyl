@@ -1,4 +1,6 @@
 // src/pages/FHIRUploadAndConversion.jsx
+import FHIRUploadAndConversionCard from "../components/FHIRUploadAndConversionPage/FHIRUploadAndConversionCard.jsx";
+
 export default function FHIRUploadAndConversion() {
-  return <h1 className="text-2xl font-semibold p-6">Import from FHIR</h1>;
+  return <FHIRUploadAndConversionCard />;
 }
