@@ -437,6 +437,7 @@ Included:
 - postgres (indirectly via labelstudio which depends on it)
 - job_queue
 - ollama
+- worker_prelabel, worker_conversion, worker_fhir (only checks that the container is running)
 
 Explicitly not included
 	- docling (excluded because smoke tests are integrated in CI and docling models are too large for that)
