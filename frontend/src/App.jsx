@@ -2,6 +2,7 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Layout from "./components/shared/Layout.jsx";
 import PDFUploadAndConversionPage from "./pages/PDFUploadAndConversion.jsx";
+import FHIRUploadAndConversionPage from "./pages/FHIRUploadAndConversion.jsx";
 import CreateProjectPage from "./pages/CreateProject.jsx";
 import UploadTasksPage from "./pages/UploadTasks.jsx";
 import StartPrelabellingPage from "./pages/StartPrelabelling.jsx";
@@ -19,6 +20,7 @@ export default function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<PDFUploadAndConversionPage />} />
+            <Route path="/fhir" element={<FHIRUploadAndConversionPage />} />
             <Route path="/aboutpage" element={<AboutPage />} />
             <Route path="/project" element={<CreateProjectPage />} />
             <Route path="/tasks" element={<UploadTasksPage />} />
