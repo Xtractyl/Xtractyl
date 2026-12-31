@@ -34,8 +34,8 @@ def metrics_from_counts(tp: int, fp: int, fn: int, tn: int) -> dict:
     """
     out = {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
     for name, k, n in (
-        ("precision", tp, tp + fp),
-        ("recall", tp, tp + fn),
+        ("ppv", tp, tp + fp),
+        ("sensitivity", tp, tp + fn),
         ("specificity", tn, tn + fp),
         ("npv", tn, tn + fn),
     ):
@@ -102,7 +102,7 @@ def compute_metrics_from_rows(
 
     The counts are on answer level: a wrong value is both a wrong answer (FP) and
     a missed correct value (FN). The metrics are computed from the counts in
-    metrics_from_counts (precision, recall, specificity, NPV, each with a 95%
+    metrics_from_counts (PPV, sensitivity, specificity, NPV, each with a 95%
     Wilson interval). The intervals assume independent (document, label) pairs,
     which does not hold perfectly for micro (labels of one document can be
     correlated); this is tolerated.

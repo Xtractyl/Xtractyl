@@ -1,9 +1,9 @@
 // src/utils/formatMetric.js
 
 export const METRICS = [
-  { key: "precision", label: "Precision" },
-  { key: "recall", label: "Recall" },
+  { key: "sensitivity", label: "Sensitivity" },
   { key: "specificity", label: "Specificity" },
+  { key: "ppv", label: "PPV" },
   { key: "npv", label: "NPV" },
 ];
 

@@ -1,6 +1,6 @@
 {
-  "micro": {"tp": 0, "fp": 1, "fn": 0, "tn": 0, "precision": 0.0, "precision_ci": [0.0, 0.793457], "recall": null, "recall_ci": null, "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": null, "npv_ci": null},
-  "per_label": {"TNM": {"tp": 0, "fp": 1, "fn": 0, "tn": 0, "precision": 0.0, "precision_ci": [0.0, 0.793457], "recall": null, "recall_ci": null, "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": null, "npv_ci": null}},
+  "micro": {"tp": 0, "fp": 1, "fn": 0, "tn": 0, "ppv": 0.0, "ppv_ci": [0.0, 0.793457], "sensitivity": null, "sensitivity_ci": null, "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": null, "npv_ci": null},
+  "per_label": {"TNM": {"tp": 0, "fp": 1, "fn": 0, "tn": 0, "ppv": 0.0, "ppv_ci": [0.0, 0.793457], "sensitivity": null, "sensitivity_ci": null, "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": null, "npv_ci": null}},
   "labels": ["TNM"],
   "filenames_count": 1,
   "task_metrics": [{"filename": "doc_a.html", "per_label": {"TNM": {"gt": "", "pred": "", "dom_match": null, "status": "fp"}}, "counts": {"tp": 0, "fp": 1, "fn": 0, "tn": 0}}],
