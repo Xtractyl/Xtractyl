@@ -1,6 +1,6 @@
 {
-  "micro": {"tp": 0, "fp": 1, "fn": 1, "tn": 0, "precision": 0.0, "precision_ci": [0.0, 0.793457], "recall": 0.0, "recall_ci": [0.0, 0.793457], "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": 0.0, "npv_ci": [0.0, 0.793457]},
-  "per_label": {"Patient": {"tp": 0, "fp": 1, "fn": 1, "tn": 0, "precision": 0.0, "precision_ci": [0.0, 0.793457], "recall": 0.0, "recall_ci": [0.0, 0.793457], "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": 0.0, "npv_ci": [0.0, 0.793457]}},
+  "micro": {"tp": 0, "fp": 1, "fn": 1, "tn": 0, "ppv": 0.0, "ppv_ci": [0.0, 0.793457], "sensitivity": 0.0, "sensitivity_ci": [0.0, 0.793457], "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": 0.0, "npv_ci": [0.0, 0.793457]},
+  "per_label": {"Patient": {"tp": 0, "fp": 1, "fn": 1, "tn": 0, "ppv": 0.0, "ppv_ci": [0.0, 0.793457], "sensitivity": 0.0, "sensitivity_ci": [0.0, 0.793457], "specificity": 0.0, "specificity_ci": [0.0, 0.793457], "npv": 0.0, "npv_ci": [0.0, 0.793457]}},
   "labels": ["Patient"],
   "filenames_count": 1,
   "task_metrics": [{"filename": "doc_a.html", "per_label": {"Patient": {"gt": "Ann", "pred": "Bert", "dom_match": false, "status": "fp_fn"}}, "counts": {"tp": 0, "fp": 1, "fn": 1, "tn": 0}}],
