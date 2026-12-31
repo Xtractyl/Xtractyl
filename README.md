@@ -869,7 +869,7 @@ nvm use
 npx eslint .
 ```
 
-### JS formatting with prettier (from frontend/, local only — not yet enforced in CI)
+### JS formatting with prettier (from frontend/)
 ```bash
 cd frontend
 nvm use
@@ -877,9 +877,9 @@ npx prettier --check .
 npx prettier --write .
 ```
 
-### Tests (see also "3. Testing" above for tests integrated into CI)
+### Tests 
 
-## Smoke tests
+#### Smoke tests
 ```bash
 make deps
 make up
@@ -887,7 +887,7 @@ make smoke
 make down
 ```
 
-## Unit tests 
+#### Unit tests 
 ```bash
 make deps
 make unit-orchestrator
