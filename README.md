@@ -21,7 +21,8 @@
 **Xtractyl** is a modular, local, human-in-the-loop framework for evaluating LLM-based extractive question answering (answering questions with exact text passages from the input). It helps you find the right model, system prompt, and question formulation before serving that exact configuration in production.
 
 
-It converts input documents → HTML/DOM → pre-labels them with an LLM → enables manual review via Label Studio → and evaluates the result against a human-validated ground truth (precision, recall, specificity, NPV, each with a 95% Wilson confidence interval, and latency). Once a configuration is validated, the next step (coming soon) is to promote it to a locked, monitored extraction endpoint.
+It converts input documents → HTML/DOM → pre-labels them with an LLM → enables manual review via Label Studio → and evaluates the result against a human-validated ground truth (sensitivity, specificity, PPV, NPV, each with a 95% Wilson confidence interval, and latency). Once a configuration is validated, the next step (coming soon) is to promote it to a locked, monitored extraction endpoint.
+
 
 
 
@@ -81,7 +82,7 @@ Any model can produce outputs. The hard part is knowing whether those outputs ar
 Xtractyl is built around this insight. The pipeline follows a deliberate cycle:
 
 1. **Build a ground truth** — human-validated annotations on a representative subset define what correct extraction looks like. In cases with a unique correct answer this ground truth set can be reused. For cases with no unique correct answer within the input document: review and correct a specific run's own raw LLM predictions within Label Studio (accept correct extractions when they answer the question to a sufficient degree, fix only the incorrect ones). This ground truth is anchored to that run's predictions and therefore slightly skewed; it cannot be reused to evaluate other runs, since there is no single correct answer and reruns don't need to be worded identically to be correct. But it allows for evaluating model for tasks that can be answered correctly using different passages.
-2. **Optimize systematically** — system prompt, question formulation, and model selection are evaluated against the ground truth using precision, recall, specificity, NPV (each with a confidence interval), and latency metrics
+2. **Optimize systematically** — system prompt, question formulation, and model selection are evaluated against the ground truth using sensitivity, specificity, PPV, NPV (each with a confidence interval), and latency metrics
 3. **Scale to the full dataset** — the optimized configuration runs on the complete document collection with human-in-the-loop review to evaluate performance on a broader data set
 4. **Host and monitor [Phase 4, planned]** — a validated configuration (model, system prompt, questions/labels, exact model hash) is promoted to a locked, versioned extraction endpoint with its validation results attached for provenance; automated reruns track drift over time and can withdraw a version if metrics fall below the established baseline
 5. **Evaluate and iterate** — metrics and drift monitoring ensure that performance is maintained over time and across document types (can currently be done manually but will be automated in future)
@@ -241,7 +242,7 @@ style ZA10 fill:#FDE68A,stroke:#B45309,stroke-width:1px;
 - DOM-based XPath mapping and label matching
 - Human validation with Label Studio
 - Extract structured databases from previously unstructured data
-- Built-in evaluation of AI predictions (precision, recall, specificity, NPV, each with a 95% Wilson confidence interval)
+- Built-in evaluation of AI predictions (sensitivity, specificity, PPV, NPV, each with a 95% Wilson confidence interval)
 - Performance metrics (end-to-end runtime, per-document and per-question latency)
 - Speed–accuracy comparison across models, prompts, and question formulations
 - Modular, containerized Docker architecture
@@ -463,7 +464,8 @@ make unit-worker_prelabel
 make unit-ml_backend
 ```
 
-Note: Unit tests for the evaluation metrics cover the 95th percentile of the task times, the counting of TP/FP/FN/TN for every combination of ground truth and prediction (see "How predictions are counted") and the full output of the metrics calculation (per-label and micro precision, recall, specificity, NPV with Wilson confidence intervals, per-task results and performance) for an independent data set that was calculated by hand. The data-driven tests read their cases from orchestrator/tests/unit/domain/utils/data/ (positive/ for expected outputs, negative/ for expected errors). Other current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
+Note: Unit tests for the evaluation metrics cover the 95th percentile of the task times, the counting of TP/FP/FN/TN for every combination of ground truth and prediction (see "How predictions are counted") and the full output of the metrics calculation (per-label and micro sensitivity, specificity, PPV, NPV with Wilson confidence intervals, per-task results and performance) for an independent data set that was calculated by hand. The data-driven tests read their cases from orchestrator/tests/unit/domain/utils/data/ (positive/ for expected outputs, negative/ for expected errors). Other current unit tests cover API route contracts, request/response validation, and error handling (orchestrator); contracts, error handling on task and run level, retries of orchestrator calls and validation of the queue payload (worker_prelabel); the Ollama interaction including the context limit, the predict route and the predict domain (ml_backend). The run status logic (task results, derived run status, cancel, resume) and the Redis retry loop of the worker_prelabel are not covered by tests yet.
+
 
 
 #### Managing Python dependencies (lock files)
@@ -748,7 +750,7 @@ If you did not add any changes to the code, you can go back to the normal setup 
    - Select a project with your ground truth information
    - Select a project to compare against the ground truth 
    - Click "Run Evaluation"
-   - Get metrics (Precision, Recall, Specificity, NPV, each with a 95% confidence interval) on an overall basis and per question/label
+   - Get metrics (Sensitivity, Specificity, PPV, NPV, each with a 95% confidence interval) on an overall basis and per question/label
    - Get a per task (per PDF document) overview with ground truth answer, predicted answer and raw LLM answer
    - Get performance metrics (time per task [per PDF document], LLM time per tasks, time per question, LLM time per question etc.)
 
@@ -783,9 +785,9 @@ Every (document, label) pair is compared by literal string equality (case and wh
 
 A wrong value or an empty or missing prediction counts as a wrong answer (FP), and a missed correct value also as a FN, so the four counts do not add up to the number of pairs. A label without a ground truth value only counts as TN if the model answered with the literal `<<<NO_MATCH>>>` (see the caution about the system prompt above).
 
-- Precision = TP / (TP + FP)
-- Recall = TP / (TP + FN)
+- Sensitivity = TP / (TP + FN)
 - Specificity = TN / (TN + FP)
+- PPV (positive predictive value) = TP / (TP + FP)
 - NPV = TN / (TN + FN)
 
 Each metric comes with a 95% Wilson confidence interval, calculated with z = 1.96 (the usual approximation for the 95% level). A metric whose denominator is 0 is undefined and shown as "—". The intervals assume independent (document, label) pairs, which does not hold perfectly for the overall (micro) values, because the labels of one document can be correlated; this is tolerated.
