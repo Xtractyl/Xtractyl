@@ -68,8 +68,7 @@ export async function getProjectsReadyForPrelabelling() {
  */
 export async function prelabelProject(payload) {
   const { token, ...rest } = payload;
-  const url = `${ORCH_BASE}/prelabel-project`;
-  const res = await fetch(url, {
+  return orch(`/prelabel-project`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -77,16 +76,6 @@ export async function prelabelProject(payload) {
     },
     body: JSON.stringify(rest),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const msg =
-      data?.message ||
-      data?.error ||
-      (Array.isArray(data) ? data.map((d) => d.msg).join(", ") : null) ||
-      `HTTP ${res.status}`;
-    throw new Error(msg);
-  }
-  return data;
 }
 
 /** Ask backend to cancel a running job (best effort). */
