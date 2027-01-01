@@ -10,7 +10,7 @@ def make_query(**overrides):
         "description": "FHIR document bundles whose timestamp lies in the requested period.",
         "source": "fhir_html",
         "resource_type": "Bundle",
-        "date_param": "timestamp",
+        "date_field": "timestamp",
         "search_params": [{"name": "type", "value": "document"}],
     }
     values.update(overrides)

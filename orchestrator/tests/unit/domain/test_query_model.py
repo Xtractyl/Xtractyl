@@ -11,7 +11,7 @@ def valid_query(**overrides):
         "description": "Document bundles within the requested period.",
         "source": "fhir_html",
         "resource_type": "Bundle",
-        "date_param": "timestamp",
+        "date_field": "timestamp",
         "search_params": [{"name": "type", "value": "document"}],
     }
     query.update(overrides)
@@ -42,7 +42,7 @@ def test_unknown_source_is_rejected():
         FhirQuery.model_validate(valid_query(source="fhir_xml"))
 
 
-@pytest.mark.parametrize("field", ["name", "description", "resource_type", "date_param"])
+@pytest.mark.parametrize("field", ["name", "description", "resource_type", "date_field"])
 def test_text_fields_must_not_be_empty(field):
     with pytest.raises(ValidationError):
         FhirQuery.model_validate(valid_query(**{field: ""}))

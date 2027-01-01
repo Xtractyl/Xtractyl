@@ -21,5 +21,5 @@ class FhirQuery(BaseModel):
     description: str = Field(..., min_length=1)
     source: Literal["fhir_html", "fhir_pdf"]
     resource_type: str = Field(..., min_length=1)
-    date_param: str = Field(..., min_length=1)
+    date_field: str = Field(..., min_length=1)
     search_params: list[FhirSearchParam]
