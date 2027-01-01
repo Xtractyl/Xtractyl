@@ -15,15 +15,26 @@ export default function TopBar() {
 
       <div className="px-8 py-4 bg-xtractyl-lightgreen">
         <nav className="text-xtractyl-outline/70 py-6 flex items-center justify-center space-x-6">
-          <NavLink
-            to="/"
-            className={({ isActive }) =>
-              `text-lg px-6 py-3 rounded-xl font-medium transition
-            ${isActive ? "bg-xtractyl-green text-xtractyl-white" : "text-xtractyl-outline/70 hover:bg-xtractyl-offwhite/40"}`
-            }
-          >
-            Import Docs
-          </NavLink>
+          <div className="flex flex-col items-stretch text-center space-y-2">
+            <NavLink
+              to="/"
+              className={({ isActive }) =>
+                `text-lg px-6 py-3 rounded-xl font-medium transition
+              ${isActive ? "bg-xtractyl-green text-xtractyl-white" : "text-xtractyl-outline/70 hover:bg-xtractyl-offwhite/40"}`
+              }
+            >
+              Import PDFs
+            </NavLink>
+            <NavLink
+              to="/fhir"
+              className={({ isActive }) =>
+                `text-lg px-6 py-3 rounded-xl font-medium transition
+              ${isActive ? "bg-xtractyl-green text-xtractyl-white" : "text-xtractyl-outline/70 hover:bg-xtractyl-offwhite/40"}`
+              }
+            >
+              Import FHIR
+            </NavLink>
+          </div>
 
           <ChevronRight className="text-xtractyl-outline/40 w-5 h-5" />
 

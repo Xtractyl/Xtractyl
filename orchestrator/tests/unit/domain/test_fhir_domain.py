@@ -130,7 +130,7 @@ def test_start_rejects_query_with_another_source_than_fhir_html():
             make_cmd(query_key="pdf_bundles"), repo=repo, queue=queue, registry=registry
         )
 
-    assert exc.value.code == "FHIR_QUERY_WRONG_SOURCE"
+    assert exc.value.code == "FHIR_QUERY_SOURCE_NOT_SUPPORTED"
     assert repo.projects == {}
     assert repo.fhir_imports == {}
     assert queue.pushed == []

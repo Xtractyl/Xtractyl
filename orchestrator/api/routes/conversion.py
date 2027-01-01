@@ -8,7 +8,7 @@ from domain.conversion import (
     prepare_conversion,
     start_conversion,
 )
-from domain.errors import InternalError, ValidationFailed
+from domain.errors import InternalError
 from domain.models.conversion import (
     CancelConversionCommand,
     ConversionCallbackCommand,
@@ -53,14 +53,7 @@ def register(app, spec, storage, queue, session_factory):
         tags=["conversion"],
     )
     def conversion_prepare():
-        try:
-            contract = PrepareConversionRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = PrepareConversionRequest.model_validate(request.get_json(silent=True) or {})
         cmd = PrepareConversionCommand.from_contract(
             project=contract.project, filenames=contract.filenames
         )
@@ -96,14 +89,7 @@ def register(app, spec, storage, queue, session_factory):
         tags=["conversion"],
     )
     def conversion_convert():
-        try:
-            contract = ConvertRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = ConvertRequest.model_validate(request.get_json(silent=True) or {})
         cmd = ConvertCommand.from_contract(job_id=contract.job_id)
         db = session_factory()
         try:
@@ -137,14 +123,7 @@ def register(app, spec, storage, queue, session_factory):
         tags=["conversion"],
     )
     def conversion_cancel():
-        try:
-            contract = CancelConversionRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = CancelConversionRequest.model_validate(request.get_json(silent=True) or {})
         cmd = CancelConversionCommand.from_contract(job_id=contract.job_id)
         db = session_factory()
         try:
@@ -177,14 +156,7 @@ def register(app, spec, storage, queue, session_factory):
         tags=["conversion"],
     )
     def conversion_discard():
-        try:
-            contract = DiscardConversionRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = DiscardConversionRequest.model_validate(request.get_json(silent=True) or {})
         cmd = DiscardConversionCommand.from_contract(job_id=contract.job_id)
         db = session_factory()
         try:
@@ -240,14 +212,7 @@ def register(app, spec, storage, queue, session_factory):
         tags=["conversion"],
     )
     def conversion_callback():
-        try:
-            contract = ConversionCallbackRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = ConversionCallbackRequest.model_validate(request.get_json(silent=True) or {})
         cmd = ConversionCallbackCommand.from_contract(
             job_id=contract.job_id,
             filename=contract.filename,

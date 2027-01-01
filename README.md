@@ -437,6 +437,7 @@ Included:
 - postgres (indirectly via labelstudio which depends on it)
 - job_queue
 - ollama
+- worker_prelabel, worker_conversion, worker_fhir (only checks that the container is running)
 
 Explicitly not included
 	- docling (excluded because smoke tests are integrated in CI and docling models are too large for that)
@@ -979,7 +980,7 @@ https://labelstud.io/guide
 
 ## License
 
-Xtractyl is licensed under the **Xtractyl Non-Commercial License v1.1**.  
+Xtractyl is licensed under the **Xtractyl Non-Commercial License v1.2**.  
 You are free to use, copy, modify, and distribute this software **only for non-commercial purposes**.  
 Any commercial use requires a separate commercial license from the copyright holders.
 
@@ -994,7 +995,7 @@ See the [LICENSE](LICENSE) file for full terms.
 This project is a private, non-commercial initiative developed independently during personal time.  
 It has no connection to any employer or professional affiliation and is provided as-is for research and experimentation.
 
-This project is released under the **Xtractyl Non-Commercial License v1.1**. Please refer to the [LICENSE](LICENSE) file for the full license text.
+This project is released under the **Xtractyl Non-Commercial License v1.2**. Please refer to the [LICENSE](LICENSE) file for the full license text.
 Xtractyl incorporates the following open-source components:
 
 - [Label Studio](https://github.com/heartexlabs/label-studio) — Apache-2.0 License  

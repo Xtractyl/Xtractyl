@@ -10,11 +10,8 @@ def make_query(**overrides):
         "description": "FHIR document bundles whose timestamp lies in the requested period.",
         "source": "fhir_html",
         "resource_type": "Bundle",
-        "search_params": [
-            {"name": "type", "value": "document"},
-            {"name": "timestamp", "value": "ge{date_from}"},
-            {"name": "timestamp", "value": "lt{date_to_exclusive}"},
-        ],
+        "date_field": "timestamp",
+        "search_params": [{"name": "type", "value": "document"}],
     }
     values.update(overrides)
     return FhirQuery.model_validate(values)

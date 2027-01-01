@@ -51,10 +51,12 @@ def start_fhir_import(
     query = registry.get_query(cmd.query_key)
     if query is None:
         raise NotFound(code="FHIR_QUERY_NOT_FOUND", message="FHIR query not found.")
+    # Temporary: the worker can only process fhir_html. The source is already part of the
+    # queued job, once the worker handles fhir_pdf as well, this check can be removed.
     if query.source != SOURCE_FHIR_HTML:
         raise ValidationFailed(
-            code="FHIR_QUERY_WRONG_SOURCE",
-            message=f"Query '{query.key}' has source '{query.source}', expected '{SOURCE_FHIR_HTML}'.",
+            code="FHIR_QUERY_SOURCE_NOT_SUPPORTED",
+            message=f"Queries with source '{query.source}' are not supported yet.",
         )
     if repo.project_exists(cmd.project):
         raise AlreadyExists(

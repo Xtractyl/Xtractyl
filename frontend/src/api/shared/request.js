@@ -17,7 +17,15 @@ export async function request(
     const data = isJson ? await res.json().catch(() => ({})) : await res.text();
 
     if (!res.ok) {
-      const msg = (isJson && (data?.message || data?.error)) || `HTTP ${res.status}`;
+      const base = (isJson && (data?.message || data?.error)) || `HTTP ${res.status}`;
+      const details = (isJson && Array.isArray(data?.details) ? data.details : [])
+        .map((d) => {
+          const field = d.loc?.join(".");
+          const text = d.msg?.replace(/^Value error, /, "");
+          return field ? `${field}: ${text}` : text;
+        })
+        .join("; ");
+      const msg = details ? `${base} ${details}` : base;
       const err = new Error(msg);
       err.status = res.status;
       err.data = data;

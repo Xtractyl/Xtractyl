@@ -23,12 +23,13 @@ def valid_payload(**overrides):
         "date_from": "2018-01-01",
         "date_to": "2018-12-31",
         "max_sample_size": 50,
+        "min_sample_size": 1,
     }
     payload.update(overrides)
     return payload
 
 
-def test_valid_request_parses_dates_and_defaults_min_sample_size_to_one():
+def test_valid_request_parses_dates():
     req = FhirImportRequest.model_validate(valid_payload())
 
     assert req.date_from == date(2018, 1, 1)
@@ -82,7 +83,8 @@ def test_min_sample_size_equal_to_max_sample_size_is_allowed():
 
 
 @pytest.mark.parametrize(
-    "field", ["project", "query_key", "date_from", "date_to", "max_sample_size"]
+    "field",
+    ["project", "query_key", "date_from", "date_to", "max_sample_size", "min_sample_size"],
 )
 def test_required_fields_are_required(field):
     payload = valid_payload()

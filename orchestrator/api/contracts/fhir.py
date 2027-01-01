@@ -13,7 +13,7 @@ class FhirImportRequest(BaseModel):
     date_from: date
     date_to: date
     max_sample_size: int = Field(..., ge=1)
-    min_sample_size: int = Field(1, ge=1)
+    min_sample_size: int = Field(..., ge=1)
 
     @field_validator("project")
     @classmethod
