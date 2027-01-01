@@ -18,10 +18,11 @@ VALID_BODY = {
     "date_from": "2018-01-01",
     "date_to": "2018-12-31",
     "max_sample_size": 50,
+    "min_sample_size": 1,
 }
 
 
-# --- fhir/import/ ---
+# --- fhir/import ---
 
 
 def test_fhir_import_missing_fields_returns_422(client):
