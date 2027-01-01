@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from api.error_handler import register_error_handlers
+from api.request_validation import raise_validation_failed
 from api.routes import register_routes
 from flask import Flask
 from flask_cors import CORS
@@ -84,7 +85,13 @@ def create_app() -> Flask:
     # CORS: keep browser frontend working (incl. Authorization header)
     CORS(app, origins=[FRONTEND_ORIGIN], allow_headers=["Content-Type", "Authorization"])
 
-    spec = FlaskPydanticSpec("flask", title="Orchestrator API", version="v1", path="apidoc")
+    spec = FlaskPydanticSpec(
+        "flask",
+        title="Orchestrator API",
+        version="v1",
+        path="apidoc",
+        before=raise_validation_failed,
+    )
     register_routes(
         app,
         spec,
