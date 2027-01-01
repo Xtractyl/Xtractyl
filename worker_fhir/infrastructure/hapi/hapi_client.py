@@ -4,7 +4,6 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Iterator
-from urllib.parse import urlsplit, urlunsplit
 
 import requests
 from domain.errors import ExternalServiceError
@@ -42,10 +41,7 @@ class HapiClient(FhirServerInterface):
             params = None  # the link to the next page already contains them
             for link in page.get("link", []):
                 if link["relation"] == "next":
-                    # The server writes its own address into the link, we need ours.
-                    next_page = urlsplit(link["url"])
-                    own = urlsplit(self._base_url)
-                    url = urlunsplit((own.scheme, own.netloc, next_page.path, next_page.query, ""))
+                    url = link["url"]
 
     def _get(self, url: str, params: list[tuple[str, str]] | None) -> dict:
         delay = self._retry_delay
