@@ -47,7 +47,7 @@ def register_error_handlers(app, logger_safe, logger_dev):
                     continue
                 details.append(
                     {
-                        "loc": d.get("loc"),
+                        "loc": [str(p) for p in d.get("loc") or []],
                         "msg": d.get("msg", "Invalid value."),
                         "type": d.get("type"),
                     }
