@@ -196,6 +196,8 @@ def register(app, spec, storage, queue, registry, session_factory):
             repo = FhirImportRepository(db)
             project_repo = ProjectRepository(db)
             result = handle_fhir_file_callback(cmd, repo=repo, project_repo=project_repo)
+            # The domain has already committed before queueing the job (repo.commit).
+            # This commit is kept so that the route handles the session like the other routes.
             db.commit()
         except Exception:
             db.rollback()
