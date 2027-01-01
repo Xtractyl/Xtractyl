@@ -67,12 +67,12 @@ def test_fhir_import_unknown_query_returns_404(client, monkeypatch):
 
 def test_fhir_import_query_with_wrong_source_returns_422(client, monkeypatch):
     def wrong_source(cmd, **kwargs):
-        raise ValidationFailed(code="FHIR_QUERY_WRONG_SOURCE", message="Wrong source.")
+        raise ValidationFailed(code="FHIR_QUERY_SOURCE_NOT_SUPPORTED", message="Wrong source.")
 
     monkeypatch.setattr("api.routes.fhir.start_fhir_import", wrong_source)
     res = client.post("/fhir/import", json=VALID_BODY)
     assert res.status_code == 422
-    assert res.get_json()["error"] == "FHIR_QUERY_WRONG_SOURCE"
+    assert res.get_json()["error"] == "FHIR_QUERY_SOURCE_NOT_SUPPORTED"
 
 
 def test_fhir_import_queue_failure_returns_502(client, monkeypatch):
