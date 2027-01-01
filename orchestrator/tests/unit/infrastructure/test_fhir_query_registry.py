@@ -18,10 +18,8 @@ def query_entry(**overrides):
         "description": "Document bundles within the requested period.",
         "source": "fhir_html",
         "resource_type": "Bundle",
-        "search_params": [
-            {"name": "timestamp", "value": "ge{date_from}"},
-            {"name": "timestamp", "value": "lt{date_to_exclusive}"},
-        ],
+        "date_param": "timestamp",
+        "search_params": [{"name": "type", "value": "document"}],
     }
     entry.update(overrides)
     return entry

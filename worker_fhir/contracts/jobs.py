@@ -14,6 +14,7 @@ class Query(BaseModel):
 
     key: str = Field(..., min_length=1)
     resource_type: str = Field(..., min_length=1)
+    date_param: str = Field(..., min_length=1)
     search_params: list[SearchParam]
 
 

@@ -29,7 +29,7 @@ def import_documents(
     plan is accepted, an error fails the document it happened in and ends the import: the
     orchestrator is told which document, nothing is imported partially.
     """
-    params = build_search_params(job.query.search_params, job.date_from, job.date_to)
+    params = build_search_params(job.query, job.date_from, job.date_to)
 
     # The server cannot be asked for less than whole documents, so every page is read in full
     # but only the identifiers are kept.
