@@ -31,26 +31,21 @@ class HapiClient(FhirServerInterface):
         self._retry_delay = retry_delay
 
     def search(self, resource_type: str, params: list[tuple[str, str]]) -> Iterator[dict]:
-        page = self._get(f"{self._base_url}/{resource_type}", params)
-        while True:
-            for entry in page.get("entry") or []:
-                # Resources that were only added to the result (_include) are not matches.
-                if (entry.get("search") or {}).get("mode", "match") != "match":
-                    continue
-                resource = entry.get("resource")
-                if isinstance(resource, dict):
-                    yield resource
-            next_url = _next_link(page)
-            if not next_url:
-                return
-            page = self._get(self._rebase(next_url), None)
+        """Every resource that matches the search, page by page."""
+        url = f"{self._base_url}/{resource_type}"
+        while url:
+            page = self._get(url, params)
+            for entry in page.get("entry", []):
+                yield entry["resource"]
 
-    def _rebase(self, url: str) -> str:
-        """The server writes its own address into the links (e.g. http://localhost:8090), which
-        is not where the worker reaches it. Path and query are kept, the address is ours."""
-        link = urlsplit(url)
-        base = urlsplit(self._base_url)
-        return urlunsplit((base.scheme, base.netloc, link.path, link.query, ""))
+            url = None
+            params = None  # the link to the next page already contains them
+            for link in page.get("link", []):
+                if link["relation"] == "next":
+                    # The server writes its own address into the link, we need ours.
+                    next_page = urlsplit(link["url"])
+                    own = urlsplit(self._base_url)
+                    url = urlunsplit((own.scheme, own.netloc, next_page.path, next_page.query, ""))
 
     def _get(self, url: str, params: list[tuple[str, str]] | None) -> dict:
         delay = self._retry_delay
@@ -67,7 +62,20 @@ class HapiClient(FhirServerInterface):
                 last_error = str(e)
             else:
                 if resp.status_code < 400:
-                    return _parse_search_result(resp)
+                    try:
+                        body = resp.json()
+                    except ValueError:
+                        body = None
+                    if (
+                        not isinstance(body, dict)
+                        or body.get("resourceType") != "Bundle"
+                        or body.get("type") != "searchset"
+                    ):
+                        raise ExternalServiceError(
+                            code="FHIR_RESPONSE_INVALID",
+                            message="The FHIR server did not answer with a search result.",
+                        )
+                    return body
                 if resp.status_code < 500 and resp.status_code != 429:
                     raise ExternalServiceError(
                         code="FHIR_REQUEST_REJECTED",
@@ -90,27 +98,3 @@ class HapiClient(FhirServerInterface):
             message="The FHIR server is unavailable.",
             meta={"attempts": self._max_attempts, "error": last_error},
         )
-
-
-def _parse_search_result(resp: requests.Response) -> dict:
-    try:
-        body = resp.json()
-    except ValueError:
-        body = None
-    if (
-        not isinstance(body, dict)
-        or body.get("resourceType") != "Bundle"
-        or body.get("type") != "searchset"
-    ):
-        raise ExternalServiceError(
-            code="FHIR_RESPONSE_INVALID",
-            message="The FHIR server did not answer with a search result.",
-        )
-    return body
-
-
-def _next_link(page: dict) -> str | None:
-    for link in page.get("link") or []:
-        if link.get("relation") == "next":
-            return link.get("url")
-    return None
