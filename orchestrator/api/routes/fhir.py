@@ -1,6 +1,6 @@
 # orchestrator/api/routes/fhir.py
 
-from domain.errors import InternalError, ValidationFailed
+from domain.errors import InternalError
 from domain.fhir import (
     cancel_fhir_import,
     discard_fhir_import,
@@ -72,14 +72,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         tags=["fhir"],
     )
     def fhir_import():
-        try:
-            contract = FhirImportRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = FhirImportRequest.model_validate(request.get_json(silent=True) or {})
         cmd = StartFhirImportCommand.from_contract(
             project=contract.project,
             query_key=contract.query_key,
@@ -146,14 +139,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         tags=["fhir"],
     )
     def fhir_plan_callback():
-        try:
-            contract = FhirPlanCallbackRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = FhirPlanCallbackRequest.model_validate(request.get_json(silent=True) or {})
         cmd = FhirPlanCallbackCommand.from_contract(
             job_id=contract.job_id,
             success=contract.success,
@@ -195,14 +181,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         tags=["fhir"],
     )
     def fhir_file_callback():
-        try:
-            contract = FhirFileCallbackRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = FhirFileCallbackRequest.model_validate(request.get_json(silent=True) or {})
         cmd = FhirFileCallbackCommand.from_contract(
             job_id=contract.job_id,
             identifier=contract.identifier,
@@ -246,14 +225,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         tags=["fhir"],
     )
     def fhir_cancel():
-        try:
-            contract = CancelFhirImportRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = CancelFhirImportRequest.model_validate(request.get_json(silent=True) or {})
         cmd = CancelFhirImportCommand.from_contract(job_id=contract.job_id)
         db = session_factory()
         try:
@@ -287,14 +259,7 @@ def register(app, spec, storage, queue, registry, session_factory):
         tags=["fhir"],
     )
     def fhir_discard():
-        try:
-            contract = DiscardFhirImportRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = DiscardFhirImportRequest.model_validate(request.get_json(silent=True) or {})
         cmd = DiscardFhirImportCommand.from_contract(job_id=contract.job_id)
         db = session_factory()
         try:

@@ -1,5 +1,5 @@
 # orchestrator/api/routes/projects.py
-from domain.errors import InternalError, Unauthorized, ValidationFailed
+from domain.errors import InternalError, Unauthorized
 from domain.models.projects import (
     CreateProjectCommand,
     DiscardProjectCommand,
@@ -57,14 +57,7 @@ def register(app, spec, session_factory, label_studio, storage):
     )
     def create_project():
         token = extract_token(request)
-        try:
-            contract = CreateProjectRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = CreateProjectRequest.model_validate(request.get_json(silent=True) or {})
         if not token:
             raise Unauthorized(
                 code="TOKEN_REQUIRED",
@@ -109,14 +102,7 @@ def register(app, spec, session_factory, label_studio, storage):
         tags=["projects"],
     )
     def project_links_route():
-        try:
-            contract = ProjectLinksRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = ProjectLinksRequest.model_validate(request.get_json(silent=True) or {})
         cmd = ProjectLinksCommand.from_contract(
             title=contract.title, questions=contract.questions, labels=contract.labels
         )
@@ -147,14 +133,7 @@ def register(app, spec, session_factory, label_studio, storage):
         tags=["projects"],
     )
     def discard_project_route():
-        try:
-            contract = DiscardProjectRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = DiscardProjectRequest.model_validate(request.get_json(silent=True) or {})
         cmd = DiscardProjectCommand.from_contract(project=contract.project)
         db = session_factory()
         try:
@@ -198,14 +177,7 @@ def register(app, spec, session_factory, label_studio, storage):
                 code="TOKEN_REQUIRED",
                 message="Authorization token is required.",
             )
-        try:
-            contract = UploadTasksRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = UploadTasksRequest.model_validate(request.get_json(silent=True) or {})
         cmd = UploadTasksCommand.from_contract(project=contract.project, token=token)
         db = session_factory()
         try:
@@ -240,14 +212,7 @@ def register(app, spec, session_factory, label_studio, storage):
         tags=["projects"],
     )
     def project_exists_route():
-        try:
-            contract = ProjectExistsRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = ProjectExistsRequest.model_validate(request.get_json(silent=True) or {})
         cmd = ProjectExistsCommand.from_contract(project=contract.project)
         db = session_factory()
         try:

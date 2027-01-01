@@ -1,6 +1,6 @@
 # orchestrator/api/routes/ollama.py
 
-from domain.errors import InternalError, ValidationFailed
+from domain.errors import InternalError
 from domain.model_reconciliation import reconcile_models
 from domain.models.ollama import ListModelsCommand, PullModelCommand
 from domain.ollama import list_models, pull_model
@@ -53,14 +53,7 @@ def register(app, spec, session_factory, ollama_client, archive_prefix):
     )
     def pull_model_route():
         payload = request.get_json(silent=True) or {}
-        try:
-            contract = PullModelRequest.model_validate(payload)
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = PullModelRequest.model_validate(payload)
         cmd = PullModelCommand.from_contract(model=contract.model)
 
         def stream_and_reconcile():

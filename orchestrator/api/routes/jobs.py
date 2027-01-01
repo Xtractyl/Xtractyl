@@ -98,14 +98,7 @@ def register(app, spec, queue, session_factory):
                 code="TOKEN_REQUIRED",
                 message="Authorization token is required.",
             )
-        try:
-            contract = EnqueueJobRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = EnqueueJobRequest.model_validate(request.get_json(silent=True) or {})
         cmd = EnqueueJobCommand.from_contract(contract=contract, token=token)
         db = session_factory()
         try:
@@ -175,14 +168,7 @@ def register(app, spec, queue, session_factory):
         tags=["jobs"],
     )
     def prelabel_job_failed():
-        try:
-            contract = JobFailedRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = JobFailedRequest.model_validate(request.get_json(silent=True) or {})
         cmd = JobFailedCommand.from_contract(contract)
         db = session_factory()
         try:
@@ -217,14 +203,7 @@ def register(app, spec, queue, session_factory):
         tags=["jobs"],
     )
     def prelabel_task_result():
-        try:
-            contract = TaskResultRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = TaskResultRequest.model_validate(request.get_json(silent=True) or {})
         cmd = TaskResultCommand.from_contract(contract)
         db = session_factory()
         try:

@@ -1,6 +1,6 @@
 # orchestrator/api/routes/evaluation.py
 
-from domain.errors import InternalError, Unauthorized, ValidationFailed
+from domain.errors import InternalError, Unauthorized
 from domain.evaluation import (
     get_evaluation,
     get_groundtruth_qals,
@@ -126,16 +126,9 @@ def register(app, spec, session_factory=None):
         tags=["evaluation"],
     )
     def list_groundtruth_projects_for_comparison_route():
-        try:
-            contract = ListGroundtruthProjectsForComparisonRequest.model_validate(
-                request.get_json(silent=True) or {}
-            )
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = ListGroundtruthProjectsForComparisonRequest.model_validate(
+            request.get_json(silent=True) or {}
+        )
         cmd = ListGroundtruthProjectsForComparisonCommand.from_contract(
             comparison_project=contract.comparison_project
         )
@@ -169,14 +162,7 @@ def register(app, spec, session_factory=None):
         tags=["evaluation"],
     )
     def evaluate_ai():
-        try:
-            contract = EvaluateProjectsRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = EvaluateProjectsRequest.model_validate(request.get_json(silent=True) or {})
         cmd = EvaluateProjectsCommand.from_contract(
             groundtruth_project=contract.groundtruth_project,
             comparison_project=contract.comparison_project,
@@ -239,14 +225,7 @@ def register(app, spec, session_factory=None):
                 code="TOKEN_REQUIRED",
                 message="Authorization token is required.",
             )
-        try:
-            contract = SaveAsGtSetRequest.model_validate(request.get_json(silent=True) or {})
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
+        contract = SaveAsGtSetRequest.model_validate(request.get_json(silent=True) or {})
         cmd = SaveAsGtSetCommand.from_contract(
             source_project=contract.source_project,
             token=token,

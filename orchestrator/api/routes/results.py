@@ -1,6 +1,6 @@
 # orchestrator/api/routes/results.py
 
-from domain.errors import InternalError, ValidationFailed
+from domain.errors import InternalError
 from domain.models.results import GetResultsTableCommand
 from domain.results import build_results_table, list_projects_ready_for_results
 from flask import jsonify, request
@@ -56,16 +56,7 @@ def register(app, spec, session_factory=None):
     )
     def results_table_route():
         payload = request.get_json(silent=True) or {}
-
-        try:
-            contract = GetResultsTableRequest.model_validate(payload)
-        except ValidationError as e:
-            raise ValidationFailed(
-                code="VALIDATION_FAILED",
-                message="Invalid request payload.",
-                details=e.errors(),
-            )
-
+        contract = GetResultsTableRequest.model_validate(payload)
         cmd = GetResultsTableCommand.from_contract(
             project_name=contract.project_name,
         )
