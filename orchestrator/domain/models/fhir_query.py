@@ -8,7 +8,7 @@ class FhirSearchParam(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(..., min_length=1)
-    value: str
+    value: str = Field(..., min_length=1)
 
 
 class FhirQuery(BaseModel):
