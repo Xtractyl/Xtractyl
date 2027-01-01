@@ -2,18 +2,14 @@
 from __future__ import annotations
 
 import os
-import time
 from collections.abc import Iterator
 
 import requests
 from domain.errors import ExternalServiceError
 from infrastructure.interfaces.fhir_server import FhirServerInterface
-from utils.logging_utils import dev_logger, safe_logger
 
 FHIR_BASE_URL = os.getenv("FHIR_BASE_URL", "http://fhir:8080/fhir")
 FHIR_TIMEOUT_SECONDS = float(os.getenv("FHIR_TIMEOUT_SECONDS", "30"))
-FHIR_MAX_ATTEMPTS = int(os.getenv("FHIR_MAX_ATTEMPTS", "3"))
-FHIR_RETRY_DELAY_SECONDS = float(os.getenv("FHIR_RETRY_DELAY_SECONDS", "2"))
 
 
 class HapiClient(FhirServerInterface):
@@ -21,19 +17,30 @@ class HapiClient(FhirServerInterface):
         self,
         base_url: str = FHIR_BASE_URL,
         timeout: float = FHIR_TIMEOUT_SECONDS,
-        max_attempts: int = FHIR_MAX_ATTEMPTS,
-        retry_delay: float = FHIR_RETRY_DELAY_SECONDS,
     ):
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
-        self._max_attempts = max_attempts
-        self._retry_delay = retry_delay
 
     def search(self, resource_type: str, params: list[tuple[str, str]]) -> Iterator[dict]:
         """Every resource that matches the search, page by page."""
         url = f"{self._base_url}/{resource_type}"
         while url:
-            page = self._get(url, params)
+            try:
+                resp = requests.get(
+                    url,
+                    params=params,
+                    headers={"Accept": "application/fhir+json"},
+                    timeout=self._timeout,
+                )
+                resp.raise_for_status()
+                page = resp.json()
+            except requests.RequestException as e:
+                raise ExternalServiceError(
+                    code="FHIR_REQUEST_FAILED",
+                    message="The request to the FHIR server failed.",
+                    meta={"error": str(e)},
+                )
+
             for entry in page.get("entry", []):
                 yield entry["resource"]
 
@@ -42,55 +49,3 @@ class HapiClient(FhirServerInterface):
             for link in page.get("link", []):
                 if link["relation"] == "next":
                     url = link["url"]
-
-    def _get(self, url: str, params: list[tuple[str, str]] | None) -> dict:
-        delay = self._retry_delay
-        last_error = "no answer"
-        for attempt in range(1, self._max_attempts + 1):
-            try:
-                resp = requests.get(
-                    url,
-                    params=params,
-                    headers={"Accept": "application/fhir+json"},
-                    timeout=self._timeout,
-                )
-            except requests.RequestException as e:
-                last_error = str(e)
-            else:
-                if resp.status_code < 400:
-                    try:
-                        body = resp.json()
-                    except ValueError:
-                        body = None
-                    if (
-                        not isinstance(body, dict)
-                        or body.get("resourceType") != "Bundle"
-                        or body.get("type") != "searchset"
-                    ):
-                        raise ExternalServiceError(
-                            code="FHIR_RESPONSE_INVALID",
-                            message="The FHIR server did not answer with a search result.",
-                        )
-                    return body
-                if resp.status_code < 500 and resp.status_code != 429:
-                    raise ExternalServiceError(
-                        code="FHIR_REQUEST_REJECTED",
-                        message=f"The FHIR server rejected the request ({resp.status_code}).",
-                        meta={"status": resp.status_code, "body": resp.text[:500]},
-                    )
-                last_error = f"status {resp.status_code}"
-            if attempt < self._max_attempts:
-                safe_logger.warning(
-                    "fhir_request_retry | attempt=%s", attempt, extra={"code": "FHIR_RETRY"}
-                )
-                if dev_logger:
-                    dev_logger.warning(
-                        "fhir_request_retry_dev | attempt=%s | %s", attempt, last_error
-                    )
-                time.sleep(delay)
-                delay *= 2
-        raise ExternalServiceError(
-            code="FHIR_SERVER_UNAVAILABLE",
-            message="The FHIR server is unavailable.",
-            meta={"attempts": self._max_attempts, "error": last_error},
-        )
