@@ -11,7 +11,7 @@ from infrastructure.interfaces.storage import StorageInterface
 from utils.logging_utils import dev_logger, safe_logger
 
 from domain.errors import DomainError
-from domain.html_builder import build_html
+from domain.html_builder import build_html_from_document_bundle
 from domain.identifiers import extract_identifier, map_file_identifiers
 from domain.queries import build_search_params
 from domain.sampling import draw_sample
@@ -96,8 +96,7 @@ def _store_document(
     """Loads one document, stores its raw JSON and its HTML. Returns html_key, html_hash and
     fhir_json_key."""
     bundle = _load_document(job, original_identifier, params, fhir_server)
-    # Built first: a document that cannot be built leaves nothing behind in the storage.
-    html = build_html(bundle).encode("utf-8")
+    html = build_html_from_document_bundle(bundle).encode("utf-8")
 
     fhir_json_key = f"{job.project}/fhir/{file_identifier}.json"
     storage.put_object(

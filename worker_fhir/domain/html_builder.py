@@ -8,7 +8,7 @@ from domain.errors import DomainError
 HTML_BUILDER_VERSION = 1
 
 
-def build_html(bundle: dict) -> str:
+def build_html_from_document_bundle(bundle: dict) -> str:
     """The HTML of a document bundle: the title and the sections (title and narrative) of its
     Composition. All other resources of the bundle only stay in the raw FHIR JSON."""
     composition = _composition(bundle)
